@@ -34,7 +34,7 @@ watch(bean, async (b) => {
 @reference '@/assets/main.css';
 @layer components {
   dialog {
-    @apply mx-auto mt-auto mb-0 max-h-[94svh] w-full max-w-md overscroll-contain border-t-4 border-mo bg-paper p-0 text-mo backdrop:bg-mo/60;
+    @apply mx-auto mt-auto mb-0 max-h-[94svh] w-full max-w-md overscroll-contain border-t-4 border-mo bg-paper p-0 pb-[env(safe-area-inset-bottom)] text-mo backdrop:bg-mo/60;
   }
   dialog[open] {
     animation: rise 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);

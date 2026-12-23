@@ -28,7 +28,7 @@ async function buy(v) {
 </script>
 
 <template>
-  <div class="flex gap-2.5">
+  <div data-buy class="flex gap-2.5">
     <button
       v-for="v in bean.variants"
       :key="v.id"
@@ -41,9 +41,12 @@ async function buy(v) {
       @click="buy(v)"
     >
       <template v-if="done === v.id">已放進購物車</template>
-      <template v-else
-        >{{ WEIGHTS[v.weight].label }} <b>{{ v.stock ? price(v.price) : '售完' }}</b></template
-      >
+      <template v-else>
+        <span class="block"
+          >{{ WEIGHTS[v.weight].label }} <b>{{ v.stock ? price(v.price) : '售完' }}</b></span
+        >
+        <span v-if="v.stock" class="mt-1 block">放進購物車</span>
+      </template>
     </button>
   </div>
 </template>
@@ -52,7 +55,7 @@ async function buy(v) {
 @reference '@/assets/main.css';
 @layer components {
   .buy {
-    @apply min-h-12 flex-1 border-2 border-mo px-2 leading-tight whitespace-nowrap transition-colors duration-150 hover:bg-mo hover:text-paper;
+    @apply min-h-17 flex-1 basis-0 border-2 border-mo px-2 leading-tight whitespace-nowrap transition-colors duration-150 hover:bg-mo hover:text-paper;
   }
   .buy[aria-busy='true'] {
     @apply cursor-progress bg-paper-dim text-mo;
