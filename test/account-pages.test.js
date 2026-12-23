@@ -97,6 +97,15 @@ describe('註冊頁', () => {
     expect(errorOf('電子郵件')).toBe('訊息:EMAIL_TAKEN')
   })
 
+  it('註冊太多次：說明原因，填過的留著', async () => {
+    server.routes['POST /auth/register'] = () => fail(429, 'TOO_MANY_ATTEMPTS')
+    await visit('/register')
+    await fill(good)
+    await submit()
+    expect(alerts()).toContain('訊息:TOO_MANY_ATTEMPTS')
+    expect(field('名字').value).toBe('阿明')
+  })
+
   it('成功後送出的只有三個欄位，並回首頁', async () => {
     const router = await visit('/register')
     await fill(good)

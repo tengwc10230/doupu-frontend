@@ -232,6 +232,16 @@ describe('我的訂單', () => {
     expect(button('查付款結果').getAttribute('href')).toBe('/orders/5/result')
   })
 
+  it('付款開太多次：說明原因，收起付款按鈕，留下查結果的路', async () => {
+    server.routes['GET /orders/5'] = () => json(200, orderOf({ paymentStatus: 'pending' }))
+    server.routes['POST /orders/5/payments'] = () => fail(409, 'PAYMENT_LIMIT')
+    await open('/orders/5')
+    await press('重新付款')
+    expect(alerts()).toContain('訊息:PAYMENT_LIMIT')
+    expect(() => button('重新付款')).toThrow()
+    expect(button('查付款結果')).toBeTruthy()
+  })
+
   it('別人的訂單：找不到', async () => {
     server.routes['GET /orders/5'] = () => fail(404, 'NOT_FOUND')
     await open('/orders/5')

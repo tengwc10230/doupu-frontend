@@ -22,6 +22,14 @@ export async function visit(path, { token } = {}) {
   }
   vi.stubGlobal('IntersectionObserver', Observer)
   vi.stubGlobal('ResizeObserver', Observer)
+  // 圖版交給不會回應的 worker；jsdom 沒有 canvas，不能退回主執行緒畫
+  vi.stubGlobal('OffscreenCanvas', class {})
+  vi.stubGlobal(
+    'Worker',
+    class {
+      postMessage() {}
+    },
+  )
   vi.stubGlobal('scrollTo', () => {})
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true

@@ -16,6 +16,7 @@ const emit = defineEmits(['stale'])
 const story = computed(() => describeOrder(props.order))
 const { starting, pay } = usePayment()
 const error = ref('')
+const limited = ref(false) // 這張訂單開過太多次付款，再按也沒用
 
 async function start() {
   error.value = ''
@@ -23,6 +24,7 @@ async function start() {
     await pay(props.order.id)
   } catch (e) {
     error.value = `沒有開始付款：${e.message}`
+    limited.value = e.code === 'PAYMENT_LIMIT'
     if (e.code === 'ORDER_NOT_PAYABLE') emit('stale')
   }
 }
@@ -37,7 +39,7 @@ async function start() {
     <InlineAlert :message="error" class="mt-4 empty:hidden" />
     <!-- 確認中時，先等結果才是主要動作，放在付款前面 -->
     <slot />
-    <div v-if="story.canPay" class="mt-5 grid justify-items-start gap-4">
+    <div v-if="story.canPay && !limited" class="mt-5 grid justify-items-start gap-4">
       <AppButton
         :variant="order.paymentStatus === 'pending' ? 'line' : 'ink'"
         :loading="starting"
