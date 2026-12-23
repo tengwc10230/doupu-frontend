@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useAuthStore } from '@/stores/auth'
 import { describeOrder } from '@/components/account/orderStory'
 import { cartOf, deferred, fail, fakeServer, json, member } from './helpers'
 import { alerts, button, errorOf, field, fill, press, settle, submit, text, visit } from './page'
@@ -164,6 +165,135 @@ describe('結帳頁', () => {
     server.routes['POST /orders'] = () => json(201, orderOf({ total: 240 }))
     await submit()
     expect(placed().at(-1).body.expectedTotal).toBe(240)
+  })
+
+  it('品項被刪了：說出是哪一支不見，不說價格變了', async () => {
+    const other = { ...bean, id: 4, name: '尼耶利' }
+    server.routes['GET /cart'] = () =>
+      json(200, cartOf([1, 2, { product: bean }], [2, 1, { product: other }]))
+    server.routes['POST /orders'] = () => fail(409, 'TOTAL_CHANGED', { currentTotal: 200 })
+    await open('/checkout')
+    await fill(good)
+    server.routes['GET /cart'] = () => json(200, cartOf([1, 2, { product: bean }]))
+    await submit()
+    expect(alerts()).toContain('肯亞 尼耶利｜淺焙，半磅」已經不在購物車裡')
+    expect(alerts()).not.toContain('價格')
+    expect(alerts()).toContain('總計從 300 元變成 200 元')
+  })
+
+  it('切回結帳頁時內容變了：先說明，填過的留著', async () => {
+    await open('/checkout')
+    await fill(good)
+    server.routes['GET /cart'] = () => json(200, cartOf([1, 3, { product: bean }]))
+    window.dispatchEvent(new Event('focus'))
+    await settle()
+    expect(alerts()).toContain('肯亞 涅里｜淺焙，半磅」從 2 包變成 3 包')
+    expect(field('地址').value).toBe(good.地址)
+  })
+
+  it('送出和重讀同時發生：購物車先被清空，斷線後仍能原樣重送', async () => {
+    const answer = deferred()
+    server.routes['POST /orders'] = () => answer.promise
+    await open('/checkout')
+    await fill(good)
+    server.routes['GET /cart'] = () => json(200, cartOf())
+    window.dispatchEvent(new Event('focus'))
+    await submit()
+    answer.reject(new TypeError('斷線'))
+    await settle()
+    server.routes['POST /orders'] = () => json(200, orderOf())
+    await submit()
+    expect(placed().map((c) => c.body.expectedTotal)).toEqual([200, 200])
+  })
+
+  it('送出前一刻內容才被改掉：仍說得出差在哪裡', async () => {
+    await open('/checkout')
+    await fill(good)
+    server.routes['POST /orders'] = () => fail(409, 'TOTAL_CHANGED', { currentTotal: 300 })
+    server.routes['GET /cart'] = () => json(200, cartOf([1, 3, { product: bean }]))
+    window.dispatchEvent(new Event('focus'))
+    await submit()
+    expect(alerts()).toContain('從 2 包變成 3 包')
+  })
+
+  it('斷線後切換分頁：購物車其實清空了，表單還在，可以改地址重送', async () => {
+    server.routes['POST /orders'] = () => {
+      throw new TypeError('斷線')
+    }
+    await open('/checkout')
+    await fill(good)
+    await submit()
+    server.routes['GET /cart'] = () => json(200, cartOf())
+    window.dispatchEvent(new Event('focus'))
+    await settle()
+    server.routes['POST /orders'] = () => json(200, orderOf())
+    await fill({ 地址: '台北市新路 2 號' })
+    await submit()
+    expect(placed().at(-1).body.recipient.address).toBe('台北市新路 2 號')
+    expect(sentForms).toHaveLength(1)
+  })
+
+  it('上一張其實已成立又改了資料：說明不會再改、給訂單連結，之後換新的鍵', async () => {
+    const keys = () =>
+      fetch.mock.calls
+        .filter(([, i]) => i.headers['Idempotency-Key'])
+        .map(([, i]) => i.headers['Idempotency-Key'])
+    server.routes['POST /orders'] = () => fail(409, 'ORDER_ALREADY_PLACED')
+    await open('/checkout')
+    await fill(good)
+    await submit()
+    expect(alerts()).toContain('已經成立')
+    expect(button('看我的訂單').getAttribute('href')).toBe('/orders')
+    await submit()
+    expect(keys()[1]).not.toBe(keys()[0])
+    server.routes['GET /cart'] = () => json(200, cartOf())
+    await submit()
+    expect(text()).toContain('已經成立')
+    expect(button('看我的訂單')).toBeTruthy()
+  })
+
+  describe('填到一半的收件資料', () => {
+    const relogin = async (user) => {
+      server.routes['POST /auth/login'] = () => json(200, { token: `T${user.id}9`, user })
+      server.routes['GET /auth/me'] = () => json(200, user)
+      await fill({ 電子郵件: 'a@example.com', 密碼: 'password1' })
+      await submit()
+    }
+    const expire = async () => {
+      server.routes['POST /orders'] = () => fail(401, 'UNAUTHORIZED')
+      const router = await open('/checkout')
+      await fill(good)
+      await submit()
+      expect(router.currentRoute.value.path).toBe('/login')
+      return router
+    }
+
+    it('送出時登入過期：重新登入回來還在；成立後清掉', async () => {
+      await expire()
+      await relogin(member)
+      expect(field('地址').value).toBe(good.地址)
+      expect(field('手機').value).toBe(good.手機)
+      server.routes['POST /orders'] = () => json(201, orderOf())
+      await submit()
+      expect(sessionStorage.getItem('doupu.checkout')).toBeNull()
+    })
+
+    it('換另一位會員登入：看不到，也不留著', async () => {
+      await expire()
+      await relogin({ ...member, id: 2, name: '小華' })
+      expect(field('地址').value).toBe('')
+      expect(field('收件人').value).toBe('小華')
+      expect(sessionStorage.getItem('doupu.checkout')).toBeNull()
+    })
+
+    it('登出就清掉', async () => {
+      await open('/checkout')
+      await fill(good)
+      expect(sessionStorage.getItem('doupu.checkout')).toContain(good.地址)
+      useAuthStore().logout()
+      await settle()
+      expect(sessionStorage.getItem('doupu.checkout')).toBeNull()
+    })
   })
 
   it('庫存不夠：說是哪一支，要回購物車改', async () => {
@@ -352,6 +482,13 @@ describe('後台訂單', () => {
     field('只看需退款').click()
     await settle()
     expect(text()).toContain('需退款 200 元')
+  })
+
+  it('網址帶了不存在的狀態：當成全部', async () => {
+    server.routes[`${LIST}page=1&pageSize=12`] = () => json(200, pageOf(orderOf()))
+    await open('/admin/orders?status=bogus&refundDue=maybe')
+    expect(text()).toContain('全部 1 張')
+    expect(field('狀態').value).toBe('')
   })
 
   it('已付款 → 出貨：先確認再送，畫面換成新狀態', async () => {

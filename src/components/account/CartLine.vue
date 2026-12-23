@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import BeanThumb from '@/components/bean/BeanThumb.vue'
 import QuantityStepper from '@/components/ui/QuantityStepper.vue'
 import BeanTitle from './BeanTitle.vue'
@@ -12,6 +12,12 @@ const props = defineProps({
   error: { type: String, default: '' },
 })
 defineEmits(['quantity', 'remove'])
+
+/** 正在打字時先不換數量，免得別處的更新蓋掉打到一半的字 */
+const typing = ref(null)
+const shown = computed(() => typing.value ?? props.item.quantity)
+/** 切換分頁也會觸發 focusout，但游標還在那一格，回來會接著打 */
+const leave = (e) => document.activeElement !== e.target && (typing.value = null)
 
 const title = computed(() => beanTitle(props.item.product))
 const max = computed(() => Math.min(20, props.item.stock))
@@ -43,10 +49,13 @@ const problem = computed(() => {
     <div class="row">
       <QuantityStepper
         class="count"
-        :model-value="item.quantity"
+        :model-value="shown"
         :max="max"
         :disabled="problem && !problem.fix"
         :label="`${title}，${WEIGHTS[item.weight].label}的數量`"
+        @input="typing ??= item.quantity"
+        @change="typing = null"
+        @focusout="leave"
         @update:model-value="$emit('quantity', $event)"
       />
       <p class="sum" :class="{ 'text-mo-soft line-through': problem }">{{ price(item.subtotal) }}</p>
