@@ -18,7 +18,7 @@ watch(
   },
 )
 
-/** 手機放頁首下方，其他放右下角；會蓋到購買按鈕（標了 data-buy 的）就換到另一邊。 */
+/** 手機放頁首下方，其他放右下角；會蓋到購買按鈕（標了 data-buy 的）就換到另一邊。帳號選單打開時讓到下面。 */
 const atTop = ref(false)
 const top = ref(0)
 function place() {
@@ -33,11 +33,12 @@ function place() {
     )
   const topCovers = covers(top.value)
   const bottomCovers = covers(innerHeight - box.height)
-  atTop.value = innerWidth < 640 ? !topCovers || bottomCovers : bottomCovers && !topCovers
+  const menuOpen = document.querySelector('header details[open]')
+  atTop.value = innerWidth < 640 ? !menuOpen && (!topCovers || bottomCovers) : bottomCovers && !topCovers
 }
-const events = ['scroll', 'resize']
-onMounted(() => events.forEach((e) => addEventListener(e, place, { passive: true })))
-onBeforeUnmount(() => events.forEach((e) => removeEventListener(e, place)))
+const events = ['scroll', 'resize', 'toggle'] // toggle 不冒泡，所以用 capture 收
+onMounted(() => events.forEach((e) => addEventListener(e, place, { passive: true, capture: true })))
+onBeforeUnmount(() => events.forEach((e) => removeEventListener(e, place, { capture: true })))
 </script>
 
 <template>

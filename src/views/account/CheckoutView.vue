@@ -162,8 +162,8 @@ function useLast() {
     <EmptyState
       v-else-if="!bag.items.length && already"
       class="px-0!"
-      title="上一張訂單已經成立"
-      message="你上次送出時就成立了，收件資料不會再改。請到「我的訂單」看它現在的狀況。"
+      title="上一張訂單先前就送出了"
+      message="收件資料不會再改。請到「我的訂單」看它現在的狀況。"
     >
       <AppButton to="/orders">看我的訂單</AppButton>
       <template #plate><NewestBean /></template>
@@ -212,7 +212,7 @@ function useLast() {
             總計，含運費<b class="text-[34px] leading-tight tabular-nums">{{ price(bag.total) }}</b>
           </p>
           <InlineAlert v-if="already" class="mt-4">
-            上一張訂單在你上次送出時就已經成立，收件資料不會再改。購物車裡的還要買的話，可以再送出一張新的。
+            上一張訂單先前就送出了，收件資料不會再改，現在的狀況請看「我的訂單」。購物車裡的還要買的話，可以再送出一張新的。
             <RouterLink to="/orders" class="link inline-flex min-h-11 items-center">看我的訂單</RouterLink>
           </InlineAlert>
           <InlineAlert v-else :message="message" class="mt-4" />

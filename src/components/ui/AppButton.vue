@@ -25,7 +25,8 @@ const attrs = computed(() =>
 
 <template>
   <component :is="tag" v-bind="attrs" class="button" :class="[variant, { 'w-full': block, loading }]">
-    <span class="inline-flex items-center gap-2"><slot /></span>
+    <!-- 文字不接點擊：按下時文字剛好更新（例如金額），Safari 會漏掉那一次 -->
+    <span class="pointer-events-none inline-flex items-center gap-2"><slot /></span>
     <span v-if="loading" class="roller" aria-hidden="true" />
   </component>
 </template>

@@ -52,6 +52,22 @@ describe('商品頁的固定購買列', () => {
     expect(button.textContent).toContain('售完')
     expect(button.disabled).toBe(true)
   })
+
+  it('選好的規格看到一半賣完：停在原規格顯示售完，不自動換成另一種', async () => {
+    await visit('/beans/1', { token: 'T' })
+    const half = { ...bean(8), variants: bean(8).variants.map((v) => (v.id === 10 ? { ...v, stock: 0 } : v)) }
+    server.routes['GET /products/1'] = () => json(200, half)
+    server.routes['POST /cart/items'] = () =>
+      json(409, { error: { code: 'INSUFFICIENT_STOCK', message: '庫存不足', available: 0 } })
+    const button = document.querySelector('[data-bar] button')
+    button.click()
+    await settle()
+    const bar = document.querySelector('[data-bar]')
+    expect(bar.textContent).toContain('半磅')
+    expect(bar.textContent).toContain('450 元')
+    expect(button.textContent).toContain('售完')
+    expect(button.disabled).toBe(true)
+  })
 })
 
 it('加購通知的「｜淺焙」和前面的字包在一起，不會斷行', async () => {

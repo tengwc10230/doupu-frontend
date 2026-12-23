@@ -31,14 +31,15 @@ const options = computed(() =>
   }),
 )
 const variant = computed(() => (weight.value ? variantOf(props.bean, weight.value) : null))
-const max = computed(() => Math.min(MOST, variant.value?.stock ?? 1))
+const max = computed(() => Math.max(1, Math.min(MOST, variant.value?.stock ?? 1)))
+const soldOut = computed(() => !variant.value?.stock)
 
-// 換豆子，或原本選的重量賣完了，就改選第一個有貨的
+// 換豆子就選第一個有貨的。選好的重量看到一半賣完，不自動換成另一種（價格不同），由客人自己改；全賣完才收起
 watch(
   () => [props.bean.id, options.value.map((o) => o.stock).join()],
   ([id], old) => {
     if (id !== old?.[0]) quantity.value = 1
-    if (id !== old?.[0] || !variant.value?.stock)
+    if (id !== old?.[0] || !weight.value || options.value.every((o) => !o.stock))
       weight.value = options.value.find((o) => o.stock)?.value ?? null
   },
   { immediate: true },
@@ -46,7 +47,7 @@ watch(
 watch(max, (m) => (quantity.value = Math.max(1, Math.min(quantity.value, m))))
 
 async function submit() {
-  if (!variant.value || adding.value) return
+  if (soldOut.value || adding.value) return
   adding.value = true
   const label = `${beanTitle(props.bean)}，${WEIGHTS[weight.value].label}${quantity.value > 1 ? ` ${quantity.value} 包` : ''}`
   const ok = await addToCart({ variantId: variant.value.id, quantity: quantity.value, label })
@@ -94,24 +95,26 @@ onBeforeUnmount(() => {
         <span v-if="option.disabled" class="pb-1">售完</span>
       </template>
     </ChoiceGroup>
-    <div ref="spot" data-buy class="mt-3 flex flex-wrap items-start gap-3">
+    <div ref="spot" data-buy class="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3">
       <QuantityStepper v-model="quantity" :max="max" class="shrink-0" />
+      <!-- 固定在數量右邊：金額變長也不換行，不然手指按下時按鈕會跑掉 -->
       <AppButton
         type="submit"
+        :disabled="soldOut"
         :loading="adding"
-        class="grow whitespace-nowrap max-lg:px-3"
+        class="whitespace-nowrap max-lg:min-h-15 max-lg:px-2"
         :class="{ stamped: done }"
       >
         <template v-if="done">已放進購物車</template>
-        <template v-else
-          >放進購物車<b class="whitespace-nowrap tabular-nums">{{
-            price(variant.price * quantity)
-          }}</b></template
+        <template v-else-if="soldOut">售完</template>
+        <span v-else class="flex items-center gap-x-2 max-lg:flex-col"
+          >放進購物車<b class="tabular-nums">{{ price(variant.price * quantity) }}</b></span
         >
       </AppButton>
     </div>
     <p class="mt-2 min-h-[1.7em]">
-      <span v-if="variant.stock <= FEW" class="text-zhu-deep">只剩 {{ variant.stock }} 包。</span>
+      <span v-if="soldOut" class="text-zhu-deep">這個重量剛賣完，可以改選另一種。</span>
+      <span v-else-if="variant.stock <= FEW" class="text-zhu-deep">只剩 {{ variant.stock }} 包。</span>
       <template v-else-if="quantity >= MOST">一次最多買 {{ MOST }} 包。</template>
     </p>
   </form>
@@ -138,12 +141,12 @@ onBeforeUnmount(() => {
       </template>
     </p>
     <AppButton
-      :disabled="!variant"
+      :disabled="soldOut"
       :loading="adding"
       class="w-[60%] whitespace-nowrap"
       :class="{ stamped: done }"
       @click="submit"
-      >{{ !variant ? '售完' : done ? '已放進購物車' : '放進購物車' }}</AppButton
+      >{{ soldOut ? '售完' : done ? '已放進購物車' : '放進購物車' }}</AppButton
     >
   </div>
 </template>
