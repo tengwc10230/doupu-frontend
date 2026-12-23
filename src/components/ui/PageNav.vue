@@ -20,7 +20,11 @@ const to = (p) => ({ query: { ...route.query, page: p > 1 ? p : undefined } })
 </script>
 
 <template>
-  <nav v-if="pageInfo.totalPages > 1" aria-label="分頁" class="flex items-stretch justify-center">
+  <nav
+    v-if="pageInfo.totalPages > 1"
+    aria-label="分頁"
+    class="flex flex-wrap items-stretch justify-center gap-y-2"
+  >
     <component
       :is="pageInfo.page > 1 ? 'RouterLink' : 'span'"
       :to="to(pageInfo.page - 1)"
@@ -28,18 +32,25 @@ const to = (p) => ({ query: { ...route.query, page: p > 1 ? p : undefined } })
       class="cell"
       >上一頁</component
     >
-    <template v-for="p in pages" :key="p">
-      <span v-if="typeof p === 'string'" class="cell max-sm:hidden" aria-hidden="true">…</span>
-      <RouterLink
-        v-else
-        :to="to(p)"
-        class="cell num"
-        :class="{ current: p === pageInfo.page, 'max-sm:hidden': Math.abs(p - pageInfo.page) > 1 }"
-        :aria-label="`第 ${p} 頁`"
-        :aria-current="p === pageInfo.page ? 'page' : undefined"
-        >{{ p }}</RouterLink
-      >
-    </template>
+    <!-- 手機上頁碼一多就自己排一行，上一頁、下一頁在下面 -->
+    <div
+      data-pages
+      class="flex"
+      :class="{ 'max-sm:order-first max-sm:w-full max-sm:justify-center': pages.length > 3 }"
+    >
+      <template v-for="p in pages" :key="p">
+        <span v-if="typeof p === 'string'" class="cell gap" aria-hidden="true">…</span>
+        <RouterLink
+          v-else
+          :to="to(p)"
+          class="cell num"
+          :class="{ current: p === pageInfo.page }"
+          :aria-label="`第 ${p} 頁`"
+          :aria-current="p === pageInfo.page ? 'page' : undefined"
+          >{{ p }}</RouterLink
+        >
+      </template>
+    </div>
     <component
       :is="pageInfo.page < pageInfo.totalPages ? 'RouterLink' : 'span'"
       :to="to(pageInfo.page + 1)"
@@ -55,10 +66,15 @@ const to = (p) => ({ query: { ...route.query, page: p > 1 ? p : undefined } })
 
 @layer components {
   .cell {
-    @apply -ml-px inline-flex min-h-12 min-w-12 items-center justify-center border border-mo px-3;
+    @apply -ml-px inline-flex min-h-12 min-w-12 items-center justify-center border border-mo px-3 max-sm:px-2.5;
   }
   a.cell:hover {
     @apply bg-mo text-paper;
+  }
+  /* 320 寬也排得下 7 格 */
+  .num,
+  .gap {
+    @apply max-sm:min-w-10 max-sm:px-1;
   }
   .num {
     @apply font-display font-black;

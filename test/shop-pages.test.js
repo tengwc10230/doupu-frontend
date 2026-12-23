@@ -1,0 +1,88 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { cartOf, fakeServer, json, member } from './helpers'
+import { settle, visit } from './page'
+
+const bean = (stock) => ({
+  id: 1,
+  country: '肯亞',
+  name: '涅里 水洗處理',
+  roast: 'light',
+  flavor: 'floral_fruity',
+  process: 'washed',
+  notes: ['莓果'],
+  description: '',
+  minPrice: 450,
+  variants: [
+    { id: 10, weight: 'half_pound', price: 450, stock },
+    { id: 11, weight: 'one_pound', price: 850, stock },
+  ],
+})
+let server
+const page = (n, totalPages) => ({ page: n, pageSize: 12, total: totalPages * 12, totalPages })
+
+beforeEach(() => {
+  localStorage.clear()
+  sessionStorage.clear()
+  server = fakeServer({
+    'GET /auth/me': () => json(200, { user: member }),
+    'GET /cart': () => json(200, cartOf()),
+    'GET /products/1': () => json(200, bean(8)),
+    'POST /cart/items': () => json(200, cartOf([1, 1])),
+  })
+})
+
+describe('商品頁的固定購買列', () => {
+  it('寫出目前規格和價格，按了就放進購物車', async () => {
+    await visit('/beans/1', { token: 'T' })
+    const bar = document.querySelector('[data-bar]')
+    expect(bar.textContent).toContain('半磅')
+    expect(bar.textContent).toContain('450 元')
+    bar.querySelector('button').click()
+    await settle()
+    expect(server.calls.find((c) => c.key === 'POST /cart/items').body).toEqual({
+      variantId: 10,
+      quantity: 1,
+    })
+  })
+
+  it('賣完了就寫售完，不能按', async () => {
+    server.routes['GET /products/1'] = () => json(200, bean(0))
+    await visit('/beans/1')
+    const button = document.querySelector('[data-bar] button')
+    expect(button.textContent).toContain('售完')
+    expect(button.disabled).toBe(true)
+  })
+})
+
+it('加購通知的「｜淺焙」和前面的字包在一起，不會斷行', async () => {
+  await visit('/beans/1', { token: 'T' })
+  document.querySelector('[data-bar] button').click()
+  await settle()
+  const kept = document.querySelector('[popover] .whitespace-nowrap')
+  expect(kept.textContent).toBe('水洗處理｜淺焙')
+  expect(document.querySelector('[popover] p').textContent).toBe(
+    '肯亞 涅里 水洗處理｜淺焙，半磅，已放進購物車。',
+  )
+})
+
+describe('分頁', () => {
+  it.each([
+    [1, 3, ['1', '2', '3']],
+    [5, 9, ['1', '…', '4', '5', '6', '…', '9']],
+  ])('第 %i 頁，共 %i 頁：手機也看得到頭尾', async (n, total, expected) => {
+    const { createApp } = await import('vue')
+    const { createRouter, createMemoryHistory } = await import('vue-router')
+    const { default: PageNav } = await import('@/components/ui/PageNav.vue')
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', component: {} }],
+    })
+    const el = document.createElement('div')
+    createApp(PageNav, { pageInfo: page(n, total) })
+      .use(router)
+      .mount(el)
+    const cells = [...el.querySelectorAll('[data-pages] > *')]
+    expect(cells.map((c) => c.textContent)).toEqual(expected)
+    expect(cells.some((c) => c.className.includes('hidden'))).toBe(false)
+  })
+})

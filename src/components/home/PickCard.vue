@@ -1,10 +1,11 @@
 <script setup>
 import BeanPlate from '@/components/bean/BeanPlate.vue'
+import BeanText from '@/components/bean/BeanText.vue'
 import BuyButtons from '@/components/bean/BuyButtons.vue'
-import { FLAVORS, PROCESSES, ROASTS } from '@/lib/labels'
+import { FLAVORS, PROCESSES, beanTitle } from '@/lib/labels'
 
 /** 選中的那一支：換豆子時圖版重印 */
-defineProps({ bean: { type: Object, required: true }, ratio: { type: String, default: '34 / 40' } })
+defineProps({ bean: { type: Object, required: true }, ratio: { type: String, default: '34 / 36' } })
 defineEmits(['added'])
 </script>
 
@@ -13,7 +14,7 @@ defineEmits(['added'])
     <BeanPlate :bean="bean" :ratio="ratio" print />
     <div class="px-1.5 pt-3.5">
       <h3 class="bean-name text-[clamp(22px,1.9vw,27px)] leading-snug">
-        {{ bean.country }} {{ bean.name }}｜{{ ROASTS[bean.roast].label }}
+        <BeanText :text="beanTitle(bean)" />
       </h3>
       <p class="mb-3">
         喝起來有{{ bean.notes.join('、') }}。{{ FLAVORS[bean.flavor].label }}，{{

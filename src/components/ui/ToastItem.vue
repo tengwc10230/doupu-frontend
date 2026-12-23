@@ -1,5 +1,6 @@
 <script setup>
 import { onBeforeUnmount, onMounted } from 'vue'
+import BeanText from '@/components/bean/BeanText.vue'
 
 const props = defineProps({ toast: { type: Object, required: true } })
 const emit = defineEmits(['close'])
@@ -30,7 +31,7 @@ function run() {
       aria-hidden="true"
     />
     <div class="flex flex-1 flex-wrap items-center gap-x-4 px-3 py-2">
-      <p class="flex-1 basis-40">{{ toast.message }}</p>
+      <p class="flex-1 basis-40"><BeanText :text="toast.message" /></p>
       <component
         :is="toast.action.to ? 'RouterLink' : 'button'"
         v-if="toast.action"
