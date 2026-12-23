@@ -25,8 +25,8 @@ const loginLink = () => ({
       <span class="flex-1" />
       <AccountMenu v-if="auth.isLoggedIn" />
       <RouterLink v-else-if="auth.status === 'guest'" :to="loginLink()" class="item">登入</RouterLink>
-      <RouterLink to="/cart" class="item" :aria-label="`購物車，${cart.count} 包`">
-        購物車
+      <RouterLink to="/cart" class="item cart" :aria-label="`購物車，${cart.count} 包`">
+        <span>購物車</span>
         <b :key="cart.count" class="count" :class="cart.count ? 'bg-zhu-field text-white' : 'bg-paper-dim'">{{
           cart.count
         }}</b>
@@ -42,10 +42,15 @@ const loginLink = () => ({
   a {
     @apply inline-flex min-h-11 items-center whitespace-nowrap;
   }
-  .item {
-    @apply decoration-2 underline-offset-[6px] hover:underline;
+  /* 購物車只有字畫底線，數量不畫 */
+  .item:not(.cart),
+  .cart > span {
+    @apply decoration-2 underline-offset-[6px];
   }
-  .router-link-exact-active.item:not([href*='#']) {
+  .item:not(.cart):hover,
+  .cart:hover > span,
+  .router-link-exact-active.item:not(.cart, [href*='#']),
+  .router-link-exact-active.cart > span {
     @apply underline;
   }
   .count {
