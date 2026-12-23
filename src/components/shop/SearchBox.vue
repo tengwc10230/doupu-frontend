@@ -24,7 +24,7 @@ function submit() {
       v-model="text"
       type="search"
       maxlength="50"
-      placeholder="產地、豆名或味道"
+      placeholder="產地、豆名、味道或烘焙度"
       autocomplete="off"
       enterkeyhint="search"
       class="h-12 min-w-0 flex-1 bg-transparent px-2 outline-none placeholder:text-mo-soft"
