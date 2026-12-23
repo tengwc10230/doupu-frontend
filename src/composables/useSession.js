@@ -1,0 +1,71 @@
+import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { useCartStore } from '@/stores/cart'
+import { usePendingStore } from '@/stores/pending'
+import { useToastStore } from '@/stores/toast'
+import { safePath } from '@/lib/safePath'
+
+/** 登入、註冊、登出，以及它們之後該發生的事。頁面只要處理表單和錯誤。 */
+export function useSession() {
+  const route = useRoute()
+  const router = useRouter()
+  const auth = useAuthStore()
+  const cart = useCartStore()
+  const pending = usePendingStore()
+  const toast = useToastStore()
+
+  async function addNow({ variantId, quantity, label }) {
+    try {
+      await cart.add(variantId, quantity)
+      toast.success(`${label}，已放進購物車。`, { action: { label: '看購物車', to: '/cart' } })
+      return true
+    } catch (e) {
+      if (auth.status === 'guest') return false // 登入過期，由 addToCart 帶去登入
+      const retry = e.isNetwork && { label: '再試一次', run: () => addNow({ variantId, quantity, label }) }
+      toast.error(`沒有放進購物車：${e.message}`, retry ? { action: retry } : {})
+      return false
+    }
+  }
+
+  /**
+   * 加入購物車。沒登入就記住這一包，帶去登入頁。
+   * 回傳 true 已加入、false 沒加入（原因已用提示訊息說明，或已轉去登入）。
+   */
+  async function addToCart({ variantId, quantity, label }) {
+    if (auth.status === 'restoring') await auth.restore()
+    const returnTo = route.fullPath
+    if (auth.status !== 'guest' && (await addNow({ variantId, quantity, label }))) return true
+    // 沒登入，或送出時才發現登入過期
+    if (auth.status === 'guest') {
+      pending.remember({ variantId, quantity, label, returnTo })
+      router.push({ name: 'login', query: { redirect: returnTo } })
+    }
+    return false
+  }
+
+  async function afterLogin() {
+    const saved = pending.take()
+    if (saved) await addNow(saved)
+    const home = auth.isAdmin ? '/admin/products' : '/'
+    await router.replace(safePath(route.query.redirect) ?? safePath(saved?.returnTo) ?? home)
+  }
+
+  /** 失敗時丟 ApiError，頁面自己顯示 message 和 fields */
+  async function login(credentials) {
+    await auth.login(credentials)
+    await afterLogin()
+  }
+  async function register(input) {
+    await auth.register(input)
+    await afterLogin()
+  }
+
+  async function logout() {
+    pending.forget()
+    auth.logout()
+    await router.push('/')
+    toast.show('已登出。')
+  }
+
+  return { login, register, logout, addToCart }
+}

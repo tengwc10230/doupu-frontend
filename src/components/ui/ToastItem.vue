@@ -1,0 +1,54 @@
+<script setup>
+import { onBeforeUnmount, onMounted } from 'vue'
+
+const props = defineProps({ toast: { type: Object, required: true } })
+const emit = defineEmits(['close'])
+
+let timer
+const start = () => (timer = setTimeout(() => emit('close'), props.toast.duration))
+const hold = () => clearTimeout(timer)
+onMounted(start)
+onBeforeUnmount(hold)
+
+function run() {
+  emit('close')
+  props.toast.action.run?.()
+}
+</script>
+
+<template>
+  <li
+    class="flex items-stretch border-2 border-mo bg-paper leading-normal"
+    @mouseenter="hold"
+    @mouseleave="start"
+    @focusin="hold"
+    @focusout="start"
+  >
+    <span
+      class="w-3 shrink-0"
+      :class="{ success: 'bg-qing', error: 'bg-zhu', info: 'bg-huang' }[toast.tone]"
+      aria-hidden="true"
+    />
+    <div class="flex flex-1 flex-wrap items-center gap-x-4 px-3 py-2">
+      <p class="flex-1 basis-40">{{ toast.message }}</p>
+      <component
+        :is="toast.action.to ? 'RouterLink' : 'button'"
+        v-if="toast.action"
+        :to="toast.action.to"
+        class="link min-h-11 content-center whitespace-nowrap"
+        @click="run"
+        >{{ toast.action.label }}</component
+      >
+    </div>
+    <button
+      type="button"
+      class="w-11 shrink-0 hover:bg-mo hover:text-paper"
+      aria-label="關閉提示"
+      @click="emit('close')"
+    >
+      <svg viewBox="0 0 12 12" class="mx-auto w-3 stroke-current stroke-2" aria-hidden="true">
+        <path d="M1 1l10 10M11 1L1 11" />
+      </svg>
+    </button>
+  </li>
+</template>

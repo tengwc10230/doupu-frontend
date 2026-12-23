@@ -1,0 +1,122 @@
+@import 'tailwindcss';
+
+/* 設計變數。用法：bg-paper、text-zhu-deep、border-mo、font-display…… */
+@theme {
+  --color-*: initial;
+  --color-paper: #f3f2ec; /* 紙 */
+  --color-paper-dim: #e7e5db; /* 紙的暗面：停用、載入中 */
+  --color-huang: #f4b60d; /* 藤黃 */
+  --color-zhu: #dd3a22; /* 朱砂：圖形用 */
+  --color-zhu-field: #d0341d; /* 朱砂底配白字，對比 5:1 */
+  --color-zhu-deep: #bd2c17; /* 紙上的朱砂字，對比 5:1 以上 */
+  --color-qing: #1d6c86; /* 花青 */
+  --color-mo: #17191d; /* 松煙 */
+  --color-mo-soft: #55554f; /* 次要的字，紙上對比 6:1 以上 */
+  --color-deep: #0f3f50; /* 深青 */
+  --color-white: #fff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-*: initial;
+  --font-display: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+  --font-text: 'Cactus Classical Serif', 'Songti TC', 'PMingLiU', serif;
+
+  --radius-*: initial; /* 方角 */
+  --shadow-*: initial; /* 沒有陰影 */
+
+  --spacing-gutter: clamp(14px, 2.2vw, 32px); /* 頁面左右留白 */
+  --container-page: 1376px; /* 內容最寬 */
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 16px;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-mo);
+    font: 400 17px/1.7 var(--font-text);
+    /* 內文字型只有一個字重，不讓瀏覽器假造粗體 */
+    font-synthesis: none;
+    overflow-x: clip;
+  }
+  @media (width >= 48rem) {
+    body {
+      font-size: 18px;
+    }
+  }
+  h1,
+  h2,
+  h3,
+  strong,
+  b {
+    font-family: var(--font-display);
+    font-weight: 900;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button:not(:disabled),
+  summary,
+  label:has(input, select) {
+    cursor: pointer;
+  }
+  button,
+  a {
+    touch-action: manipulation;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-mo);
+    outline-offset: 3px;
+  }
+  .on-ink :focus-visible {
+    outline-color: var(--color-huang);
+  }
+  ::selection {
+    background: var(--color-huang);
+    color: var(--color-mo);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* 置中的內容欄 */
+@utility page {
+  width: 100%;
+  max-width: calc(var(--container-page) + 2 * var(--spacing-gutter));
+  margin-inline: auto;
+  padding-inline: var(--spacing-gutter);
+}
+/* 首頁和重要時刻用的大標 */
+@utility headline {
+  font: 900 clamp(36px, 5.4vw, 76px) / 1.14 var(--font-display);
+}
+/* 看起來是字、點得到的連結 */
+@utility link {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+  text-decoration-thickness: 1px;
+  &:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+/* 印壞的格子：目前沒有東西 */
+@utility hatched {
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 7px,
+    color-mix(in srgb, currentColor 24%, transparent) 7px 8px
+  );
+}

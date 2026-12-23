@@ -1,0 +1,72 @@
+<script setup>
+import { computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import SiteHeader from '@/components/layout/SiteHeader.vue'
+import SiteFooter from '@/components/layout/SiteFooter.vue'
+import AdminNav from '@/components/layout/AdminNav.vue'
+import ToastHost from '@/components/ui/ToastHost.vue'
+import ConfirmHost from '@/components/ui/ConfirmHost.vue'
+import ErrorState from '@/components/ui/ErrorState.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import LoadingState from '@/components/ui/LoadingState.vue'
+import { useAuthStore } from '@/stores/auth'
+import { useToastStore } from '@/stores/toast'
+
+const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
+const toast = useToastStore()
+
+/** 這一頁現在能不能看。路由守衛只擋訪客，其餘在這裡，登入狀態中途改變也會跟著變。 */
+const gate = computed(() => {
+  if (!route.meta.member) return 'open'
+  if (auth.status === 'restoring') return 'restoring'
+  if (auth.status === 'offline') return 'offline'
+  if (route.meta.admin && !auth.isAdmin) return 'forbidden'
+  return auth.isLoggedIn ? 'open' : 'restoring'
+})
+
+// 登入過期，或在別的分頁登出
+watch(
+  () => auth.status,
+  (status, before) => {
+    if (status !== 'guest' || before === 'guest') return
+    if (auth.expired) toast.show('登入已過期，請重新登入。')
+    if (route.meta.member && auth.expired) {
+      router.replace({ name: 'login', query: { redirect: route.fullPath } })
+    } else if (route.meta.member) {
+      router.replace('/')
+    }
+  },
+)
+</script>
+
+<template>
+  <a
+    href="#main"
+    class="fixed top-3 left-3 z-50 -translate-y-24 bg-mo px-4 py-2 text-paper focus:translate-y-0"
+    @click.prevent="$refs.main.focus()"
+    >跳到主要內容</a
+  >
+  <div class="flex min-h-svh flex-col">
+    <SiteHeader />
+    <main id="main" ref="main" tabindex="-1" class="flex-1 outline-none">
+      <AdminNav v-if="route.meta.admin && gate === 'open'" />
+      <!-- 換人登入時整頁重建，不留前一人的資料 -->
+      <RouterView v-if="gate === 'open'" :key="route.meta.member ? auth.user?.id : 'public'" />
+      <LoadingState v-else-if="gate === 'restoring'" label="正在確認登入狀態" />
+      <ErrorState
+        v-else-if="gate === 'offline'"
+        title="還不能確認你的登入狀態"
+        message="連不上伺服器。你沒有被登出，連線恢復後按一下重試。"
+        @retry="auth.restore()"
+      />
+      <EmptyState v-else title="這一頁只有店主能看" message="你登入的帳號沒有管理權限。">
+        <RouterLink to="/" class="link">回首頁</RouterLink>
+      </EmptyState>
+    </main>
+    <SiteFooter />
+  </div>
+  <ToastHost />
+  <ConfirmHost />
+</template>
