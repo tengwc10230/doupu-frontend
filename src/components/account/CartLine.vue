@@ -92,6 +92,10 @@ const problem = computed(() => {
   .line {
     @apply grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 border-b border-mo py-5;
   }
+  /* 下面接著打孔線，不用再畫一條 */
+  .line:last-child {
+    @apply max-lg:border-b-0;
+  }
   .what {
     @apply min-w-0 self-start;
   }

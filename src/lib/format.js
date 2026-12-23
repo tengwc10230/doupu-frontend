@@ -12,6 +12,9 @@ const dateTime = new Intl.DateTimeFormat('zh-TW', {
 export const price = (n) => `${number.format(n)} 元`
 export const formatDate = (iso) => (iso ? dateTime.format(new Date(iso)) : '—')
 
+/** 地址裡的「1 號」「3 樓」數字和單位不拆成兩行 */
+export const address = (text) => text.replace(/(\d) +(?=[段巷弄號樓])/g, '$1\u00a0')
+
 const DIGITS = '零一二三四五六七八九'
 /** 0–99 用中文數字，再大就用阿拉伯數字 */
 export function hanNumber(n) {

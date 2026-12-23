@@ -33,8 +33,11 @@ const sort = bind('sort')
 const q = bind('q')
 const summary = computed(() => {
   if (!info.value) return loading.value ? '正在翻找' : ''
-  const { total, page, totalPages } = info.value
-  return totalPages > 1 ? `${total} 支，第 ${page} 頁，共 ${totalPages} 頁` : `${total} 支`
+  return `${info.value.total} 支`
+})
+const paging = computed(() => {
+  const { page, totalPages } = info.value ?? {}
+  return totalPages > 1 ? `，第 ${page} 頁，共 ${totalPages} 頁` : ''
 })
 </script>
 
@@ -49,9 +52,9 @@ const summary = computed(() => {
 
     <FilterTable v-model:roast="roast" v-model:flavor="flavor" />
 
-    <div id="list" class="flex flex-wrap items-center gap-x-6 gap-y-1 py-4">
+    <div id="list" class="flex flex-wrap items-center gap-x-3 gap-y-1 py-4 md:gap-x-6">
       <p role="status" class="mr-auto">
-        {{ summary }}
+        {{ summary }}<span class="max-md:sr-only">{{ paging }}</span>
         <button v-if="active" type="button" class="link ml-3 min-h-11" @click="clear">清除條件</button>
       </p>
       <label class="relative">
@@ -78,7 +81,7 @@ const summary = computed(() => {
           ]"
           :key="v.value"
           type="button"
-          class="min-h-11 px-4"
+          class="min-h-11 px-3 md:px-4"
           :class="filters.view === v.value ? 'bg-mo text-paper' : 'hover:bg-paper-dim'"
           :aria-pressed="filters.view === v.value"
           @click="update({ view: v.value, page: filters.page }, { replace: true })"

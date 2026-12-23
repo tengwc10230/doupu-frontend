@@ -32,6 +32,9 @@ const { values, errors, message, saving, form, submit } = useForm(
 <template>
   <AccountSheet title="註冊" :owner="values.name" strip>
     <template #note>寫上名字，這本圖鑑就是你的。每個名字印出來的山都不一樣。</template>
+    <p class="mb-6 bg-huang px-4 py-3 leading-snug">
+      這是作品展示。電子郵件不用是真的，也不要用你平常的密碼。
+    </p>
     <form ref="form" novalidate class="grid gap-5" @submit.prevent="submit">
       <InlineAlert :message="message" class="empty:hidden" />
       <FormField v-model="values.name" label="名字" autocomplete="name" maxlength="50" :error="errors.name" />

@@ -31,7 +31,7 @@ const columns = [
       </RouterLink>
     </template>
     <template #cell-roast="{ row }">
-      <span class="inline-flex items-center gap-2 whitespace-nowrap"
+      <span class="flex items-center gap-2 whitespace-nowrap"
         ><RoastMark :roast="row.roast" />{{ ROASTS[row.roast].label }}</span
       >
       <span class="block whitespace-nowrap md:hidden">{{ FLAVORS[row.flavor].label }}</span>
@@ -42,7 +42,7 @@ const columns = [
     <template #cell-process="{ row }"
       ><span class="whitespace-nowrap">{{ PROCESSES[row.process].label }}</span></template
     >
-    <template #cell-notes="{ row }">{{ row.notes.join('、') }}</template>
+    <template #cell-notes="{ row }"><span v-for="(note, i) in row.notes" :key="note" class="inline-block">{{ note }}{{ i < row.notes.length - 1 ? '、' : '' }}</span></template>
     <template v-for="w in ['half_pound', 'one_pound']" :key="w" #[`cell-${w}`]="{ row }">
       <span class="whitespace-nowrap" :class="{ 'text-mo-soft': !variantOf(row, w).stock }"
         >{{ price(variantOf(row, w).price)

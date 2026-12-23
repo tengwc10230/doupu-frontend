@@ -188,6 +188,9 @@ function useLast() {
               填入上次的收件資料
             </button>
           </div>
+          <p class="mb-6 bg-huang px-4 py-3 leading-snug">
+            這是作品展示，不會真的收款，也不會出貨。請填假的資料，不要留下真的電話和地址。
+          </p>
           <RecipientForm :values="values" :errors="errors" />
         </div>
         <template #stub>
@@ -206,7 +209,7 @@ function useLast() {
             </li>
           </ul>
           <p class="flex items-baseline justify-between gap-4 pt-3">
-            總計<b class="text-[34px] leading-tight tabular-nums">{{ price(bag.total) }}</b>
+            總計，含運費<b class="text-[34px] leading-tight tabular-nums">{{ price(bag.total) }}</b>
           </p>
           <InlineAlert v-if="already" class="mt-4">
             上一張訂單在你上次送出時就已經成立，收件資料不會再改。購物車裡的還要買的話，可以再送出一張新的。

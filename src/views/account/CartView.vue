@@ -126,7 +126,7 @@ async function putBack(item) {
           </div>
         </dl>
         <p class="flex items-baseline justify-between gap-4 pt-3">
-          總計<b class="text-[34px] leading-tight tabular-nums">{{ price(cart.total) }}</b>
+          總計，含運費<b class="text-[34px] leading-tight tabular-nums">{{ price(cart.total) }}</b>
         </p>
         <p v-if="blocked" class="mt-3 text-zhu-deep">
           有 {{ blocked }} 項現在買不到，沒有算進總計。處理好才能往下填。

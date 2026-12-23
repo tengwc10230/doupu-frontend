@@ -4,7 +4,7 @@ import BeanThumb from '@/components/bean/BeanThumb.vue'
 import BeanTitle from './BeanTitle.vue'
 import OrderStamp from './OrderStamp.vue'
 import TearSheet from './TearSheet.vue'
-import { formatDate, price } from '@/lib/format'
+import { address, formatDate, price } from '@/lib/format'
 import { FLAVORS, WEIGHTS } from '@/lib/labels'
 import { bagCount } from './orderStory'
 
@@ -22,7 +22,7 @@ const facts = computed(() => {
   return [
     ['收件人', r.name],
     ['手機', r.phone],
-    ['地址', r.address],
+    ['地址', address(r.address)],
     ['下單時間', formatDate(createdAt)],
     ['付款時間', paidAt ? formatDate(paidAt) : notPaid],
   ]
@@ -35,7 +35,7 @@ const facts = computed(() => {
       <li
         v-for="(item, i) in order.items"
         :key="i"
-        class="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 border-b border-mo py-4 md:gap-x-6"
+        class="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 border-b border-mo py-4 last:max-lg:border-b-0 md:gap-x-6"
       >
         <BeanThumb :bean="item" :size="68" />
         <div class="min-w-0 leading-snug">

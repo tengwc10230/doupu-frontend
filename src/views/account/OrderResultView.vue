@@ -11,7 +11,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import { usePaymentCheck } from '@/composables/usePaymentCheck'
-import { price } from '@/lib/format'
+import { address, price } from '@/lib/format'
 
 /* 客人從綠界回來的第一站。結果只信後端；還沒收到就多查幾次，其餘和訂單頁一樣。 */
 const { id } = useRoute().params
@@ -51,7 +51,7 @@ load()
           <dt>已付金額</dt>
           <dd class="font-display font-black">{{ price(order.total) }}</dd>
           <dt>寄給</dt>
-          <dd class="[overflow-wrap:anywhere]">{{ order.recipient.name }}，{{ order.recipient.address }}</dd>
+          <dd class="[overflow-wrap:anywhere]">{{ order.recipient.name }}，{{ address(order.recipient.address) }}</dd>
         </dl>
         <div class="mt-7 flex flex-wrap items-center gap-5">
           <AppButton :to="`/orders/${order.id}`">看訂單明細</AppButton>

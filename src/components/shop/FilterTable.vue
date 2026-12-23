@@ -40,7 +40,7 @@ function toggle(row, value) {
           <b class="text-[17px] whitespace-nowrap md:text-[21px]">{{ o.label }}</b>
           <RoastMark v-if="row.key === 'roast'" :roast="o.value" />
         </span>
-        <span class="text-[16px] leading-snug max-md:hidden">{{ o.say }}</span>
+        <span class="text-[16px] leading-snug max-md:hidden"><span v-for="part in o.say.split(/(?<=[，、])|(?=或)/)" :key="part" class="inline-block">{{ part }}</span></span>
       </label>
     </fieldset>
   </div>
@@ -69,6 +69,8 @@ function toggle(row, value) {
   }
   .on {
     @apply bg-mo text-paper;
+    /* 相鄰的格子都選時，中間留一道紙色，不會黏成一塊 */
+    box-shadow: inset 0 0 0 2px var(--color-paper);
   }
   .cell:has(:focus-visible) {
     @apply z-10 outline-3 outline-offset-2 outline-mo;
