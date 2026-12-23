@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import ChoiceGroup from '@/components/ui/ChoiceGroup.vue'
 import QuantityStepper from '@/components/ui/QuantityStepper.vue'
@@ -8,7 +8,10 @@ import { WEIGHTS, beanTitle } from '@/lib/labels'
 import { price } from '@/lib/format'
 import { variantOf } from '@/lib/beans'
 
-/** 選重量、數量，放進購物車。每次加入後發出 added，讓頁面重讀庫存。 */
+/**
+ * 選重量、數量，放進購物車。每次加入後發出 added，讓頁面重讀庫存。
+ * 手機上頁內的按鈕不在畫面裡時，底部改放固定購買列，兩顆不會同時出現。
+ */
 const props = defineProps({ bean: { type: Object, required: true } })
 const emit = defineEmits(['added'])
 const MOST = 20 // 購物車同一規格的上限
@@ -55,6 +58,28 @@ async function submit() {
   timer = setTimeout(() => (done.value = false), 1800)
 }
 onBeforeUnmount(() => clearTimeout(timer))
+
+const spot = useTemplateRef('spot') // 頁內的購買按鈕，售完時是售完說明
+const bar = useTemplateRef('bar')
+const barShown = ref(false)
+let observer
+function observe() {
+  observer?.disconnect()
+  // 扣掉固定列的高度：頁內按鈕從固定列後面露出來的那一刻才換手
+  observer = new IntersectionObserver(([e]) => (barShown.value = !e.isIntersecting), {
+    rootMargin: `0px 0px -${bar.value.offsetHeight}px`,
+  })
+  observer.observe(spot.value)
+}
+onMounted(() => {
+  observe()
+  addEventListener('resize', observe) // 轉向後安全區和固定列高度會變
+})
+watch(() => !weight.value, observe, { flush: 'post' })
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  removeEventListener('resize', observe)
+})
 </script>
 
 <template>
@@ -69,7 +94,7 @@ onBeforeUnmount(() => clearTimeout(timer))
         <span v-if="option.disabled" class="pb-1">售完</span>
       </template>
     </ChoiceGroup>
-    <div class="mt-3 flex flex-wrap items-start gap-3">
+    <div ref="spot" data-buy class="mt-3 flex flex-wrap items-start gap-3">
       <QuantityStepper v-model="quantity" :max="max" class="shrink-0" />
       <AppButton
         type="submit"
@@ -90,7 +115,7 @@ onBeforeUnmount(() => clearTimeout(timer))
       <template v-else-if="quantity >= MOST">一次最多買 {{ MOST }} 包。</template>
     </p>
   </form>
-  <div v-else class="border-y-4 border-zhu py-5">
+  <div v-else ref="spot" class="border-y-4 border-zhu py-5">
     <p class="font-display text-[24px] leading-snug font-black text-zhu-deep">這支豆子賣完了</p>
     <p>
       原價<template v-for="(o, i) in options" :key="o.value"
@@ -98,11 +123,43 @@ onBeforeUnmount(() => clearTimeout(timer))
       >。<slot name="sold-out" />
     </p>
   </div>
+
+  <div ref="bar" data-bar :data-buy="barShown || null" class="bar" :class="{ shown: barShown }">
+    <p class="min-w-0 flex-1 leading-tight">
+      <template v-if="variant">
+        <span class="block text-[16px]"
+          >{{ WEIGHTS[weight].label }}<template v-if="quantity > 1">，{{ quantity }} 包</template></span
+        >
+        <b class="text-[21px] whitespace-nowrap tabular-nums">{{ price(variant.price * quantity) }}</b>
+      </template>
+      <template v-else>
+        <span class="block text-[16px]">{{ options[0].label }}</span>
+        <b class="text-[21px] whitespace-nowrap text-mo-soft tabular-nums">{{ price(options[0].price) }}</b>
+      </template>
+    </p>
+    <AppButton
+      :disabled="!variant"
+      :loading="adding"
+      class="w-[60%] whitespace-nowrap"
+      :class="{ stamped: done }"
+      @click="submit"
+      >{{ !variant ? '售完' : done ? '已放進購物車' : '放進購物車' }}</AppButton
+    >
+  </div>
 </template>
 
 <style scoped>
 @reference '@/assets/main.css';
 @layer components {
+  .bar {
+    @apply invisible fixed inset-x-0 bottom-0 z-20 flex translate-y-full items-center gap-4 border-t-2 border-mo bg-paper px-gutter pt-2.5 md:hidden;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+  /* 只有出現時滑入；收起要立刻，才不會蓋到剛露出來的頁內按鈕 */
+  .bar.shown {
+    @apply visible translate-y-0;
+    transition: translate 0.2s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
   .stamped {
     @apply border-zhu-field! bg-zhu-field! text-white!;
     animation: stamp 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);

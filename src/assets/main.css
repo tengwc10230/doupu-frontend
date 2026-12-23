@@ -24,7 +24,8 @@
   --radius-*: initial; /* 方角 */
   --shadow-*: initial; /* 沒有陰影 */
 
-  --spacing-gutter: clamp(14px, 2.2vw, 32px); /* 頁面左右留白 */
+  /* 頁面左右留白；手機橫拿時讓開瀏海 */
+  --spacing-gutter: max(clamp(14px, 2.2vw, 32px), env(safe-area-inset-left), env(safe-area-inset-right));
   --container-page: 1376px; /* 內容最寬 */
 }
 
