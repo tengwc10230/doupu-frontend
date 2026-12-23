@@ -4,7 +4,7 @@ import { usePlate } from '@/composables/usePlate'
 
 /**
  * 小縮圖（48–96px），簡化畫法。旁邊一定要有豆名，所以報讀時略過。
- * 訂單明細沒有國家和處理法，只有「國家 豆名」：直接傳 item，會從名稱取國家。
+ * 訂單明細沒有獨立的國家欄位，只有「國家 豆名」：直接傳 item，會從名稱取國家。
  */
 const props = defineProps({
   bean: { type: Object, required: true },
