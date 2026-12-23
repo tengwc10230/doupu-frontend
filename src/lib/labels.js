@@ -28,7 +28,7 @@ export const ORDER_STATUS = {
 }
 export const PAYMENT_STATUS = {
   unpaid: { label: '尚未付款', tone: 'plain' },
-  pending: { label: '確認中', tone: 'accent' },
+  pending: { label: '還沒收到', tone: 'accent' },
   failed: { label: '付款失敗', tone: 'accent' },
   paid: { label: '已付款', tone: 'solid' },
 }
