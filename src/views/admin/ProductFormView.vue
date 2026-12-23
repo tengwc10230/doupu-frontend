@@ -1,5 +1,4 @@
 <script setup>
-import { ref, shallowRef } from 'vue'
 import { useRoute } from 'vue-router'
 import ProductEditor from '@/components/admin/ProductEditor.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -7,24 +6,10 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
-import { api } from '@/lib/api'
+import { useResource } from '@/composables/useResource'
 
 const { id } = useRoute().params
-const product = shallowRef(null)
-const error = ref(null)
-const loading = ref(false)
-
-async function load() {
-  loading.value = true
-  try {
-    product.value = await api.get(`/admin/products/${id}`)
-    error.value = null
-  } catch (e) {
-    error.value = e
-  } finally {
-    loading.value = false
-  }
-}
+const { data: product, error, loading, load } = useResource(`/admin/products/${id}`)
 if (id) load()
 </script>
 
