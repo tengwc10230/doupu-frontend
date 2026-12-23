@@ -1,9 +1,10 @@
 <script setup>
 import { computed } from 'vue'
+import BeanTitle from '@/components/account/BeanTitle.vue'
 import BeanPlate from '@/components/bean/BeanPlate.vue'
 import { price } from '@/lib/format'
 import { FLAVORS, PROCESSES, ROASTS, WEIGHTS } from '@/lib/labels'
-import { SIZES, draftTitle, splitNotes } from './productForm'
+import { SIZES, draftName, splitNotes } from './productForm'
 
 /** 校樣：印之前先看一張。表單改什麼，這裡就跟著變。手機上縮成一條，黏在畫面上方。 */
 const props = defineProps({
@@ -29,7 +30,7 @@ const notes = computed(() => splitNotes(props.values.notes).join('、'))
     <div class="plate"><BeanPlate :bean="bean" decorative /></div>
     <figcaption class="min-w-0">
       <p class="truncate text-mo-soft lg:hidden">校樣{{ values.active ? '' : '，存成下架' }}</p>
-      <p class="title">{{ draftTitle(values) }}</p>
+      <p class="title"><BeanTitle :name="draftName(values)" :roast="values.roast" /></p>
       <p class="leading-snug max-lg:truncate">{{ notes ? `喝起來有${notes}。` : '還沒寫風味描述' }}</p>
       <div class="max-lg:hidden">
         <p class="mt-1">

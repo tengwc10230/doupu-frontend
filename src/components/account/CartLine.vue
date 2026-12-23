@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import BeanThumb from '@/components/bean/BeanThumb.vue'
 import QuantityStepper from '@/components/ui/QuantityStepper.vue'
+import BeanTitle from './BeanTitle.vue'
 import InlineAlert from './InlineAlert.vue'
 import { price } from '@/lib/format'
 import { FLAVORS, PROCESSES, WEIGHTS, beanTitle } from '@/lib/labels'
@@ -31,8 +32,8 @@ const problem = computed(() => {
       <RouterLink
         :to="`/beans/${item.product.id}`"
         class="font-display text-[1.15em] leading-snug font-black [overflow-wrap:anywhere] hover:underline"
-        >{{ title }}</RouterLink
-      >
+        ><BeanTitle :name="`${item.product.country} ${item.product.name}`" :roast="item.product.roast"
+      /></RouterLink>
       <p class="leading-snug">
         {{ FLAVORS[item.product.flavor].label }}，{{ PROCESSES[item.product.process].label }}
       </p>

@@ -96,6 +96,5 @@ export const toFormErrors = (fields) =>
     }),
   )
 
-/** 還沒填完也能顯示的標題 */
-export const draftTitle = (v) =>
-  `${v.country.trim() || '產地'} ${v.name.trim() || '豆名'}｜${ROASTS[v.roast].label}`
+/** 還沒填完也能顯示的品名 */
+export const draftName = (v) => `${v.country.trim() || '產地'} ${v.name.trim() || '豆名'}`

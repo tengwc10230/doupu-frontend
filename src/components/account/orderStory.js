@@ -11,24 +11,39 @@ function cancelled({ paymentStatus, refundDue }) {
   if (paymentStatus === 'pending')
     return {
       title: '訂單已取消',
-      text: '超過付款期限，豆子已放回架上。如果你其實付過款，確認後會在這裡標明要退的金額。',
+      text: '沒有收到付款，豆子已放回架上。如果你其實付過款，確認後會在這裡標明要退的金額。',
     }
   return { title: '訂單已取消', text: '沒有收到付款，豆子已放回架上。想要的話可以重新下單。' }
 }
 
-function waiting({ paymentStatus, expiresAt }, now) {
+function waiting({ paymentStatus, expiresAt }, check, now) {
   const deadline = formatDate(expiresAt)
+  const canCheck = paymentStatus === 'pending'
+  if (check === 'asking')
+    return { title: '正在確認付款', text: '正在向綠界查這筆付款，最多十幾秒。', canCheck: true }
   if (new Date(expiresAt) <= now)
     return {
       title: '已超過付款期限',
       text: '不能再付款了，這張訂單會自動取消。如果你剛才已完成付款，請稍等，確認後會更新。',
+      canCheck,
+    }
+  if (check === 'unknown')
+    return {
+      title: '還不知道有沒有付成',
+      text: `現在查不到綠界的結果。已經付過的話，等一下再查，不要重複付款。確定沒付的話，${deadline} 前都可以付。`,
+      canCheck: true,
+      checkFirst: true,
+      canPay: true,
+      payLabel: '去付款',
     }
   if (paymentStatus === 'pending')
     return {
-      title: '正在確認付款',
-      text: `如果剛才已完成付款，請先等確認，不要再付一次。如果中途離開了，${deadline} 前都可以重新付款。`,
+      title: '還沒收到付款',
+      text: `豆子幫你留到 ${deadline}，過了就會自動取消。`,
+      note: '剛付完的話，先等一下再查，不要重複付款。',
+      canCheck,
       canPay: true,
-      payLabel: '重新付款',
+      payLabel: '去付款',
     }
   if (paymentStatus === 'failed')
     return {
@@ -53,12 +68,14 @@ const HAPPY = {
 
 /**
  * 用一句話說清楚訂單現在怎麼了。先看訂單狀態和要退的錢，再看付款狀態。
+ * check 是查付款的進度（見 usePaymentCheck）：正在查時不給付款，查不到時先再查一次。
  * happy：訂單成立；canPay：現在可以付款，payLabel 是按鈕上的字
+ * canCheck：可以再查一次；checkFirst：查比付款優先；note：寫在按鈕旁的提醒
  */
-export function describeOrder(order, now = new Date()) {
-  const base = { happy: false, canPay: false, payLabel: '' }
+export function describeOrder(order, check = '', now = new Date()) {
+  const base = { happy: false, canPay: false, payLabel: '', canCheck: false, checkFirst: false, note: '' }
   if (order.status === 'cancelled') return { ...base, ...cancelled(order) }
-  if (order.status === 'pending_payment') return { ...base, ...waiting(order, now) }
+  if (order.status === 'pending_payment') return { ...base, ...waiting(order, check, now) }
   const { title, text } = HAPPY[order.status]
   const extra = order.refundDue ? `另外有一筆重複的付款 ${price(order.refundDue)}，會退給你。` : ''
   return { ...base, happy: true, title, text: text + extra }

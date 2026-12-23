@@ -38,11 +38,12 @@ describe('登入頁', () => {
   })
 
   it('密碼錯：說明原因，email 留著', async () => {
-    server.routes['POST /auth/login'] = () => fail(401, 'INVALID_CREDENTIALS')
+    server.routes['POST /auth/login'] = () =>
+      json(401, { error: { code: 'INVALID_CREDENTIALS', message: 'email 或密碼不正確' } })
     await visit('/login')
     await fill(good)
     await submit()
-    expect(alerts()).toContain('訊息:INVALID_CREDENTIALS')
+    expect(alerts()).toContain('電子郵件或密碼不正確')
     expect(field('電子郵件').value).toBe('a@example.com')
   })
 
@@ -80,6 +81,7 @@ describe('註冊頁', () => {
     await fill({ ...good, 密碼: 'short' })
     await submit()
     expect(errorOf('密碼')).toContain('8')
+    expect(text().match(/8 個字/g)).toHaveLength(1)
     expect(server.count('POST /auth/register')).toBe(0)
   })
 
@@ -89,12 +91,13 @@ describe('註冊頁', () => {
     expect(document.querySelector('figure').textContent).toContain('林小滿')
   })
 
-  it('email 用過了：標在那一格', async () => {
-    server.routes['POST /auth/register'] = () => fail(409, 'EMAIL_TAKEN')
+  it('email 用過了：標在那一格，說法跟欄位一樣叫電子郵件', async () => {
+    server.routes['POST /auth/register'] = () =>
+      json(409, { error: { code: 'EMAIL_TAKEN', message: '這個 email 已經註冊過，請直接登入' } })
     await visit('/register')
     await fill(good)
     await submit()
-    expect(errorOf('電子郵件')).toBe('訊息:EMAIL_TAKEN')
+    expect(errorOf('電子郵件')).toBe('這個電子郵件已經註冊過，請直接登入')
   })
 
   it('註冊太多次：說明原因，填過的留著', async () => {

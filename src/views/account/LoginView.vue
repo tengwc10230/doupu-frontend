@@ -5,7 +5,7 @@ import InlineAlert from '@/components/account/InlineAlert.vue'
 import PasswordField from '@/components/account/PasswordField.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import FormField from '@/components/ui/FormField.vue'
-import { checkEmail, only } from '@/components/account/credentials'
+import { checkEmail, inFieldWords, only } from '@/components/account/credentials'
 import { useForm } from '@/composables/useForm'
 import { useSession } from '@/composables/useSession'
 import { useAuthStore } from '@/stores/auth'
@@ -18,6 +18,7 @@ const { values, errors, message, saving, form, submit } = useForm(
   {
     check: (v) => only({ email: checkEmail(v.email), password: v.password ? '' : '請填密碼' }),
     send: (v) => login({ ...v }),
+    onError: inFieldWords,
   },
 )
 </script>

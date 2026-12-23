@@ -1,7 +1,6 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import InlineAlert from '@/components/account/InlineAlert.vue'
 import OrderNotice from '@/components/account/OrderNotice.vue'
 import OrderPlates from '@/components/account/OrderPlates.vue'
 import OrderSheet from '@/components/account/OrderSheet.vue'
@@ -11,53 +10,14 @@ import AppButton from '@/components/ui/AppButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
-import { api } from '@/lib/api'
+import { usePaymentCheck } from '@/composables/usePaymentCheck'
 import { price } from '@/lib/format'
 
-const EVERY = 11_000 // 後端 10 秒內不會重查，多留一秒
-const TIMES = 5
-
+/* 客人從綠界回來的第一站。結果只信後端；還沒收到就多查幾次，其餘和訂單頁一樣。 */
 const { id } = useRoute().params
-const order = shallowRef(null)
-const error = ref(null)
-const checking = ref(false)
-const left = ref(TIMES) // 還會自動查幾次
-let timer
-const leaving = new AbortController()
-
-/** 結果只信後端：請它向綠界確認，拿最新的訂單回來 */
-async function check() {
-  clearTimeout(timer)
-  checking.value = true
-  try {
-    order.value = await api.post(`/orders/${id}/payments/refresh`, undefined, { signal: leaving.signal })
-    error.value = null
-  } catch (e) {
-    if (leaving.signal.aborted) return
-    error.value = e
-    // 查不到綠界，至少把訂單現況拿出來
-    if (e.code === 'PAYMENT_PROVIDER_UNAVAILABLE') {
-      order.value = await api.get(`/orders/${id}`, { signal: leaving.signal }).catch(() => order.value)
-    }
-  } finally {
-    checking.value = false
-  }
-  if (leaving.signal.aborted || !unsettled.value || !left.value) return
-  timer = setTimeout(() => {
-    left.value--
-    check()
-  }, EVERY)
-}
-onBeforeUnmount(() => {
-  leaving.abort()
-  clearTimeout(timer)
-})
-
-const unsettled = computed(
-  () => order.value?.status === 'pending_payment' && order.value.paymentStatus === 'pending',
-)
-const story = computed(() => order.value && describeOrder(order.value))
-check()
+const { order, error, loading, load, check, ask, left } = usePaymentCheck(id, { again: 5 })
+const story = computed(() => order.value && describeOrder(order.value, check.value))
+load()
 </script>
 
 <template>
@@ -68,12 +28,12 @@ check()
     v-else-if="error && !order"
     title="還不知道付款結果"
     :message="error.message"
-    :loading="checking"
-    @retry="check"
+    :loading="loading"
+    @retry="load"
   >
     <RouterLink :to="`/orders/${id}`" class="link">看訂單</RouterLink>
   </ErrorState>
-  <LoadingState v-else-if="!order" label="正在向綠界確認付款" />
+  <LoadingState v-else-if="!order" label="正在讀取訂單" />
 
   <section v-else-if="story.happy" class="overflow-clip bg-huang" aria-labelledby="result">
     <div
@@ -103,26 +63,12 @@ check()
   </section>
 
   <div v-else class="page pt-8 pb-20 md:pt-14">
-    <OrderNotice :order="order" heading="h1" @stale="check">
-      <InlineAlert v-if="error" :message="error.message" class="mt-5" />
-      <div
-        v-if="unsettled"
-        role="status"
-        class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-mo py-4"
-      >
-        <p class="flex-1 basis-60">
-          {{
-            checking
-              ? '正在向綠界確認。'
-              : left
-                ? '每 11 秒會自動再查一次，這一頁可以開著等。'
-                : '自動查了幾次都還沒有結果，可以過一會兒再按。'
-          }}
-        </p>
-        <AppButton :loading="checking" @click="check">{{ checking ? '確認中' : '再查一次' }}</AppButton>
-      </div>
+    <OrderNotice :order="order" :check="check" heading="h1" @stale="load" @check="ask()">
+      <p v-if="story.canCheck && left && check !== 'asking'" class="mt-3 text-mo-soft">
+        這一頁開著，會自動再查幾次。
+      </p>
     </OrderNotice>
     <h2 class="mt-12 border-b-4 border-mo pb-2 text-[24px]">訂單 {{ order.number }}</h2>
-    <OrderSheet :order="order" />
+    <OrderSheet :order="order" :check="check" />
   </div>
 </template>

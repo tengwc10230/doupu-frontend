@@ -2,24 +2,26 @@
 import { computed } from 'vue'
 import BeanThumb from '@/components/bean/BeanThumb.vue'
 import StatusTag from '@/components/ui/StatusTag.vue'
+import BeanTitle from './BeanTitle.vue'
 import OrderProgress from './OrderProgress.vue'
 import { formatDate, price } from '@/lib/format'
-import { ORDER_STATUS, ROASTS } from '@/lib/labels'
+import { ORDER_STATUS } from '@/lib/labels'
 import { bagCount } from './orderStory'
 
 const props = defineProps({ order: { type: Object, required: true } })
-const kinds = computed(() => [
-  ...new Set(props.order.items.map((i) => `${i.name}｜${ROASTS[i.roast].label}`)),
-])
-const thumbs = computed(() =>
-  [...new Map(props.order.items.map((i) => [i.name + i.roast, i])).values()].slice(0, 3),
-)
+const kinds = computed(() => [...new Map(props.order.items.map((i) => [i.name + i.roast, i])).values()])
 </script>
 
 <template>
   <li class="row">
     <div class="flex">
-      <BeanThumb v-for="(item, i) in thumbs" :key="i" :bean="item" :size="60" :class="{ '-ml-8': i }" />
+      <BeanThumb
+        v-for="(item, i) in kinds.slice(0, 3)"
+        :key="i"
+        :bean="item"
+        :size="60"
+        :class="{ '-ml-8': i }"
+      />
     </div>
     <div class="min-w-0 leading-snug">
       <!-- 整列都點得到，但報讀只念編號 -->
@@ -30,7 +32,9 @@ const thumbs = computed(() =>
       >
       <p class="text-mo-soft">{{ formatDate(order.createdAt) }}</p>
       <p class="mt-1 [overflow-wrap:anywhere]">
-        {{ kinds[0] }}{{ kinds.length > 1 ? `，還有 ${kinds.length - 1} 支` : '' }}
+        <BeanTitle :name="kinds[0].name" :roast="kinds[0].roast" /><span v-if="kinds.length > 1"
+          >，<span class="whitespace-nowrap">還有 {{ kinds.length - 1 }} 支</span></span
+        >
       </p>
     </div>
     <div class="state">

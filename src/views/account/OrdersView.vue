@@ -1,5 +1,6 @@
 <script setup>
 import ExLibris from '@/components/account/ExLibris.vue'
+import NewestBean from '@/components/account/NewestBean.vue'
 import OrderRow from '@/components/account/OrderRow.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -38,6 +39,7 @@ const { data, error, loading, load } = usePagedList('/orders')
       message="買了第一支豆子之後，進度會印在這裡。"
     >
       <AppButton to="/beans">找豆子</AppButton>
+      <template #plate><NewestBean /></template>
     </EmptyState>
     <div v-else class="grid gap-x-12 lg:grid-cols-[17rem_minmax(0,1fr)]">
       <ExLibris :name="auth.user.name" class="mt-6 self-start max-lg:hidden" />

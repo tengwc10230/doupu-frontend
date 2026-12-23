@@ -1,5 +1,6 @@
 <script setup>
 import { computed, reactive } from 'vue'
+import BeanTitle from '@/components/account/BeanTitle.vue'
 import SearchForm from '@/components/admin/SearchForm.vue'
 import BeanThumb from '@/components/bean/BeanThumb.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -104,6 +105,7 @@ async function remove(product) {
       <ChoiceGroup
         v-model="active"
         legend="狀態"
+        class="[&_label]:min-h-11.5"
         :options="[
           { value: '', label: '全部' },
           { value: 'true', label: '上架中' },
@@ -141,12 +143,13 @@ async function remove(product) {
               <RouterLink
                 :to="`/admin/products/${row.id}/edit`"
                 class="font-display text-[1.1em] leading-snug font-black [overflow-wrap:anywhere] hover:underline"
-                >{{ beanTitle(row) }}</RouterLink
-              >
+                ><BeanTitle :name="`${row.country} ${row.name}`" :roast="row.roast"
+              /></RouterLink>
               <p class="text-[0.92em] leading-snug text-mo-soft">
                 <span class="lg:hidden"
-                  >{{ FLAVORS[row.flavor].label }}，{{ PROCESSES[row.process].label }}。</span
-                >{{ row.notes.join('、') }}
+                  >{{ FLAVORS[row.flavor].label }}，{{ PROCESSES[row.process].label
+                  }}<span class="md:hidden">。</span></span
+                ><span class="md:max-lg:hidden">{{ row.notes.join('、') }}</span>
               </p>
             </div>
           </div>
@@ -172,11 +175,7 @@ async function remove(product) {
           />
         </template>
         <template #cell-actions="{ row }">
-          <div
-            class="flex gap-8 md:max-lg:flex-col md:max-lg:gap-0 lg:gap-4"
-            role="group"
-            :aria-label="beanTitle(row)"
-          >
+          <div class="flex gap-8 md:gap-4" role="group" :aria-label="beanTitle(row)">
             <RouterLink :to="`/admin/products/${row.id}/edit`" class="act">編輯</RouterLink>
             <button
               type="button"
@@ -186,7 +185,12 @@ async function remove(product) {
             >
               {{ row.active ? '下架' : '上架' }}
             </button>
-            <button type="button" class="act text-zhu-deep" :disabled="busy.has(row.id)" @click="remove(row)">
+            <button
+              type="button"
+              class="act ml-auto text-zhu-deep md:ml-3"
+              :disabled="busy.has(row.id)"
+              @click="remove(row)"
+            >
               刪除
             </button>
           </div>

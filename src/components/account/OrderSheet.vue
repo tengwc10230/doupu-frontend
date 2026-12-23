@@ -1,25 +1,30 @@
 <script setup>
 import { computed } from 'vue'
 import BeanThumb from '@/components/bean/BeanThumb.vue'
+import BeanTitle from './BeanTitle.vue'
 import OrderStamp from './OrderStamp.vue'
 import TearSheet from './TearSheet.vue'
 import { formatDate, price } from '@/lib/format'
-import { FLAVORS, ROASTS, WEIGHTS } from '@/lib/labels'
+import { FLAVORS, WEIGHTS } from '@/lib/labels'
 import { bagCount } from './orderStory'
 
 /** 訂單明細：左邊品項，右邊收件資料和總計。會員和後台共用；linkTo 決定豆名連去哪裡。 */
 const props = defineProps({
   order: { type: Object, required: true },
+  /** 查付款的進度，見 usePaymentCheck */
+  check: { type: String, default: '' },
   linkTo: { type: Function, default: (id) => `/beans/${id}` },
 })
+const unsure = computed(() => props.check !== '' && props.order.status === 'pending_payment')
 const facts = computed(() => {
   const { recipient: r, createdAt, paidAt } = props.order
+  const notPaid = unsure.value ? '確認中' : '還沒收到付款'
   return [
     ['收件人', r.name],
     ['手機', r.phone],
     ['地址', r.address],
     ['下單時間', formatDate(createdAt)],
-    ['付款時間', paidAt ? formatDate(paidAt) : '還沒付款'],
+    ['付款時間', paidAt ? formatDate(paidAt) : notPaid],
   ]
 })
 </script>
@@ -39,8 +44,8 @@ const facts = computed(() => {
             :to="item.productId ? linkTo(item.productId) : undefined"
             class="font-display text-[1.1em] font-black [overflow-wrap:anywhere]"
             :class="{ 'hover:underline': item.productId }"
-            >{{ item.name }}｜{{ ROASTS[item.roast].label }}</component
-          >
+            ><BeanTitle :name="item.name" :roast="item.roast"
+          /></component>
           <p>{{ FLAVORS[item.flavor].label }}，{{ WEIGHTS[item.weight].label }}</p>
           <p class="tabular-nums">{{ price(item.unitPrice) }} × {{ item.quantity }} 包</p>
         </div>
@@ -56,7 +61,7 @@ const facts = computed(() => {
             price(order.total)
           }}</b>
         </p>
-        <OrderStamp :key="order.status" :status="order.status" />
+        <OrderStamp :key="order.status + unsure" :status="order.status" :unsure="unsure" />
       </div>
       <dl class="mt-5 grid grid-cols-[auto_1fr] gap-x-5 gap-y-1 border-t border-mo pt-4 leading-snug">
         <template v-for="[name, value] in facts" :key="name">

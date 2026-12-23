@@ -2,10 +2,15 @@
 import { computed } from 'vue'
 
 /** 蓋在單子上的朱砂印。旁邊已有文字說明狀態，所以報讀時略過。 */
-const props = defineProps({ status: { type: String, required: true } })
+const props = defineProps({
+  status: { type: String, required: true },
+  /** 還分不清有沒有付款，先不說待付 */
+  unsure: Boolean,
+})
 const words = computed(
   () =>
-    ({ pending_payment: '待付', paid: '付訖', shipped: '寄出', completed: '完成', cancelled: '作廢' })[
+    (props.unsure && '待查') ||
+    { pending_payment: '待付', paid: '付訖', shipped: '寄出', completed: '完成', cancelled: '作廢' }[
       props.status
     ],
 )

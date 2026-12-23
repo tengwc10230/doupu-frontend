@@ -5,7 +5,7 @@ import InlineAlert from '@/components/account/InlineAlert.vue'
 import PasswordField from '@/components/account/PasswordField.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import FormField from '@/components/ui/FormField.vue'
-import { checkEmail, only } from '@/components/account/credentials'
+import { checkEmail, inFieldWords, only } from '@/components/account/credentials'
 import { useForm } from '@/composables/useForm'
 import { useSession } from '@/composables/useSession'
 
@@ -21,7 +21,10 @@ const { values, errors, message, saving, form, submit } = useForm(
         password: v.password.length >= 8 ? '' : '密碼至少要 8 個字',
       }),
     send: (v) => register({ ...v }),
-    onError: (e) => e.code === 'EMAIL_TAKEN' && { fields: { email: e.message }, message: '' },
+    onError: (e) => {
+      const said = inFieldWords(e)
+      return e.code === 'EMAIL_TAKEN' ? { fields: { email: said.message }, message: '' } : said
+    },
   },
 )
 </script>
@@ -44,7 +47,7 @@ const { values, errors, message, saving, form, submit } = useForm(
         v-model="values.password"
         autocomplete="new-password"
         maxlength="128"
-        hint="至少 8 個字"
+        :hint="errors.password ? '' : '至少 8 個字'"
         :error="errors.password"
       />
       <AppButton type="submit" block :loading="saving">{{ saving ? '註冊中' : '註冊' }}</AppButton>

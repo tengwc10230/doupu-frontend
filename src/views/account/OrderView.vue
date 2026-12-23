@@ -8,10 +8,10 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
-import { useResource } from '@/composables/useResource'
+import { usePaymentCheck } from '@/composables/usePaymentCheck'
 import { formatDate } from '@/lib/format'
 
-const { data: order, error, loading, load } = useResource(`/orders/${useRoute().params.id}`)
+const { order, error, loading, load, check, ask } = usePaymentCheck(useRoute().params.id)
 load()
 </script>
 
@@ -23,15 +23,8 @@ load()
     </PageHeader>
     <template v-if="order">
       <OrderProgress :status="order.status" class="mt-6" />
-      <OrderNotice :order="order" class="py-8" @stale="load">
-        <AppButton
-          v-if="order.status === 'pending_payment' && order.paymentStatus === 'pending'"
-          :to="`/orders/${order.id}/result`"
-          class="mt-5"
-          >查付款結果</AppButton
-        >
-      </OrderNotice>
-      <div class="border-t-4 border-mo"><OrderSheet :order="order" /></div>
+      <OrderNotice :order="order" :check="check" class="py-8" @stale="load" @check="ask()" />
+      <div class="border-t-4 border-mo"><OrderSheet :order="order" :check="check" /></div>
     </template>
     <EmptyState
       v-else-if="error?.status === 404"

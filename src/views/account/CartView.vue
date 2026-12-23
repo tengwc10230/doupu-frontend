@@ -1,6 +1,8 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
+import BeanTitle from '@/components/account/BeanTitle.vue'
 import CartLine from '@/components/account/CartLine.vue'
+import NewestBean from '@/components/account/NewestBean.vue'
 import TearSheet from '@/components/account/TearSheet.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -86,6 +88,7 @@ async function putBack(item) {
       message="先挑一支今天想沖的。放進來的豆子，換一台裝置登入也看得到。"
     >
       <AppButton to="/beans">找豆子</AppButton>
+      <template #plate><NewestBean /></template>
     </EmptyState>
 
     <TearSheet v-else stub-label="金額">
@@ -107,7 +110,12 @@ async function putBack(item) {
             :key="item.id"
             class="flex justify-between gap-4 py-1.5 leading-snug"
           >
-            <dt>{{ item.product.name }}，{{ WEIGHTS[item.weight].label }} × {{ item.quantity }}</dt>
+            <dt>
+              <BeanTitle :name="item.product.name" :roast="item.product.roast" />，{{
+                WEIGHTS[item.weight].label
+              }}
+              × {{ item.quantity }}
+            </dt>
             <dd class="whitespace-nowrap tabular-nums">{{ price(item.subtotal) }}</dd>
           </div>
         </dl>

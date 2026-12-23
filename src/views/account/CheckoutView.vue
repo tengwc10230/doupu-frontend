@@ -1,7 +1,9 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
+import BeanTitle from '@/components/account/BeanTitle.vue'
 import InlineAlert from '@/components/account/InlineAlert.vue'
+import NewestBean from '@/components/account/NewestBean.vue'
 import PaymentNote from '@/components/account/PaymentNote.vue'
 import RecipientForm from '@/components/account/RecipientForm.vue'
 import TearSheet from '@/components/account/TearSheet.vue'
@@ -133,6 +135,7 @@ function useLast() {
     >
       <AppButton to="/beans">找豆子</AppButton>
       <RouterLink to="/orders" class="link">看我的訂單</RouterLink>
+      <template #plate><NewestBean /></template>
     </EmptyState>
 
     <form v-else ref="form" novalidate @submit.prevent="submit">
@@ -152,7 +155,10 @@ function useLast() {
             <li v-for="item in cart.items" :key="item.id" class="flex items-center gap-3 py-2 leading-snug">
               <BeanThumb :bean="item.product" :size="48" />
               <span class="min-w-0 flex-1" :class="{ 'text-zhu-deep': !item.available }"
-                >{{ beanTitle(item.product) }}<br />{{ WEIGHTS[item.weight].label }} × {{ item.quantity
+                ><BeanTitle
+                  :name="`${item.product.country} ${item.product.name}`"
+                  :roast="item.product.roast"
+                /><br />{{ WEIGHTS[item.weight].label }} × {{ item.quantity
                 }}{{ item.available ? '' : '，現在買不到' }}</span
               >
               <span class="whitespace-nowrap tabular-nums">{{ price(item.subtotal) }}</span>

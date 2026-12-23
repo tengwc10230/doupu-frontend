@@ -54,7 +54,7 @@ const next = computed(() => NEXT[props.order.status])
 const situation = computed(() => {
   const { status, paymentStatus, expiresAt } = props.order
   return {
-    pending_payment: `等客人付款，期限是 ${formatDate(expiresAt)}，過了會自動取消。${paymentStatus === 'pending' ? '客人開始過付款，還在等綠界確認。' : ''}${paymentStatus === 'failed' ? '上一次付款沒有成功。' : ''}`,
+    pending_payment: `等客人付款，期限是 ${formatDate(expiresAt)}，過了會自動取消。${paymentStatus === 'pending' ? '客人去過綠界，還沒收到付款。' : ''}${paymentStatus === 'failed' ? '上一次付款沒有成功。' : ''}`,
     paid: '已收到付款，可以出貨了。',
     shipped: '已寄出，等客人收到。',
     completed: '這張訂單已經結束。',

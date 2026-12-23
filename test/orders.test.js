@@ -65,7 +65,7 @@ afterEach(() => vi.useRealTimers())
 const open = (path) => visit(path, { token: 'T1' })
 
 describe('訂單現在的情況', () => {
-  const story = (more) => describeOrder(orderOf(more))
+  const story = (more, check) => describeOrder(orderOf(more), check)
 
   it('已取消但付過款：說會退款，不說成立，也不能再付', () => {
     const s = story({ status: 'cancelled', paymentStatus: 'paid', refundDue: 200 })
@@ -79,13 +79,27 @@ describe('訂單現在的情況', () => {
     expect(s.happy).toBe(true)
     expect(s.text).toContain('200 元')
   })
-  it('確認中也能重新付款，但先提醒', () => {
+  it('正在查：只說在確認，不給付款', () => {
+    const s = story({ paymentStatus: 'pending' }, 'asking')
+    expect(s.title).toBe('正在確認付款')
+    expect(s.canPay).toBe(false)
+  })
+  it('查完沒收到：先付款，再查一次是次要的，並提醒不要重複付', () => {
     const s = story({ paymentStatus: 'pending' })
-    expect(s.canPay).toBe(true)
-    expect(s.text).toContain('如果剛才已完成付款，請先等確認')
+    expect(s).toMatchObject({ title: '還沒收到付款', canPay: true, payLabel: '去付款', checkFirst: false })
+    expect(s.canCheck).toBe(true)
+    expect(s.note).toContain('不要重複付款')
+  })
+  it('查不到綠界：分不清有沒有付，先再查一次', () => {
+    const s = story({ paymentStatus: 'pending' }, 'unknown')
+    expect(s).toMatchObject({ canPay: true, canCheck: true, checkFirst: true })
+    expect(s.title).not.toContain('還沒')
+    expect(s.text).toContain('不要重複付款')
   })
   it('過了付款期限就不能付', () => {
-    expect(story({ expiresAt: new Date(Date.now() - 1000).toISOString() }).canPay).toBe(false)
+    const expiresAt = new Date(Date.now() - 1000).toISOString()
+    for (const check of ['', 'asking', 'unknown'])
+      expect(story({ expiresAt, paymentStatus: 'pending' }, check).canPay).toBe(false)
   })
 })
 
@@ -174,6 +188,7 @@ describe('結帳頁', () => {
 })
 
 describe('付款結果頁', () => {
+  beforeEach(() => (server.routes['GET /orders/5'] = () => json(200, orderOf({ paymentStatus: 'pending' }))))
   const paid = () => orderOf({ status: 'paid', paymentStatus: 'paid', paidAt: new Date().toISOString() })
 
   it('進來先查一次，付好了就說訂單成立', async () => {
@@ -196,6 +211,7 @@ describe('付款結果頁', () => {
     expect(stopped).toBeLessThan(8)
     server.routes[REFRESH] = () => json(200, paid())
     await press('再查一次')
+    await vi.advanceTimersByTimeAsync(12_000)
     expect(text()).toContain('訂單成立')
   })
 
@@ -204,18 +220,26 @@ describe('付款結果頁', () => {
     const REFRESH = 'POST /orders/5/payments/refresh'
     server.routes[REFRESH] = () => json(200, orderOf({ paymentStatus: 'pending' }))
     const router = await open('/orders/5/result')
-    await router.push('/orders/5')
+    await router.push('/cart')
     await vi.advanceTimersByTimeAsync(60_000)
     expect(server.count(REFRESH)).toBe(1)
   })
 
-  it('綠界查不到：說明還沒確認，仍看得到訂單', async () => {
+  it('綠界查不到：不說還沒付款，仍看得到訂單', async () => {
     server.routes['POST /orders/5/payments/refresh'] = () => fail(502, 'PAYMENT_PROVIDER_UNAVAILABLE')
-    server.routes['GET /orders/5'] = () => json(200, orderOf({ paymentStatus: 'pending' }))
     await open('/orders/5/result')
-    expect(alerts()).toContain('訊息:PAYMENT_PROVIDER_UNAVAILABLE')
+    expect(text()).toContain('還不知道有沒有付成')
     expect(text()).toContain('261224ABCDEF')
     expect(text()).not.toContain('訂單成立')
+  })
+
+  it('超過期限才付款、訂單已取消：仍會查，查到就說要退款', async () => {
+    const late = { status: 'cancelled', paymentStatus: 'pending' }
+    server.routes['GET /orders/5'] = () => json(200, orderOf(late))
+    server.routes['POST /orders/5/payments/refresh'] = () =>
+      json(200, orderOf({ ...late, paymentStatus: 'paid', refundDue: 200 }))
+    await open('/orders/5/result')
+    expect(text()).toContain('200 元 會退給你')
   })
 })
 
@@ -226,20 +250,70 @@ describe('我的訂單', () => {
     for (const s of ['261224ABCDEF', '肯亞 涅里', '200 元', '待付款']) expect(text()).toContain(s)
   })
 
-  it('確認中的訂單，可以從明細去查付款結果', async () => {
-    server.routes['GET /orders/5'] = () => json(200, orderOf({ paymentStatus: 'pending' }))
-    await open('/orders/5')
-    expect(button('查付款結果').getAttribute('href')).toBe('/orders/5/result')
+  describe('去過綠界的待付款訂單', () => {
+    const REFRESH = 'POST /orders/5/payments/refresh'
+    const pending = () => json(200, orderOf({ paymentStatus: 'pending' }))
+    const stamp = () => document.querySelector('.stamp').textContent
+    beforeEach(() => {
+      server.routes['GET /orders/5'] = pending
+      server.routes[REFRESH] = pending
+    })
+
+    it('進來自動查一次：查的時候不能付，查完主要動作是去付款', async () => {
+      const answer = deferred()
+      server.routes[REFRESH] = () => answer.promise
+      await open('/orders/5')
+      expect(text()).toContain('正在確認付款')
+      expect(stamp()).not.toBe('待付')
+      expect(() => button('去付款')).toThrow()
+      answer.resolve(pending())
+      await settle()
+      expect(text()).toContain('還沒收到付款')
+      expect(text()).not.toContain('正在確認付款')
+      expect(stamp()).toBe('待付')
+      expect(button('去付款').className).toContain('ink')
+      expect(button('再查一次').className).toContain('line')
+      expect(server.count(REFRESH)).toBe(1)
+    })
+
+    it('查到已付：直接換成訂單成立', async () => {
+      server.routes[REFRESH] = () => json(200, orderOf({ status: 'paid', paymentStatus: 'paid' }))
+      await open('/orders/5')
+      expect(text()).toContain('訂單成立')
+      expect(stamp()).toBe('付訖')
+    })
+
+    it('查詢失敗：先再查一次，付款是次要；太快再按會等滿間隔才真的查', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      server.routes[REFRESH] = () => fail(502, 'PAYMENT_PROVIDER_UNAVAILABLE')
+      await open('/orders/5')
+      expect(button('再查一次').className).toContain('ink')
+      expect(button('去付款').className).toContain('line')
+      expect(stamp()).not.toBe('待付')
+      server.routes[REFRESH] = pending
+      await press('再查一次')
+      expect(text()).toContain('正在確認付款')
+      expect(server.count(REFRESH)).toBe(1)
+      await vi.advanceTimersByTimeAsync(12_000)
+      expect(server.count(REFRESH)).toBe(2)
+      expect(text()).toContain('還沒收到付款')
+    })
+
+    it('付款開太多次：說明原因，收起付款按鈕，留下再查一次', async () => {
+      server.routes['POST /orders/5/payments'] = () => fail(409, 'PAYMENT_LIMIT')
+      await open('/orders/5')
+      await press('去付款')
+      expect(alerts()).toContain('訊息:PAYMENT_LIMIT')
+      expect(() => button('去付款')).toThrow()
+      expect(button('再查一次').className).toContain('ink')
+    })
   })
 
-  it('付款開太多次：說明原因，收起付款按鈕，留下查結果的路', async () => {
-    server.routes['GET /orders/5'] = () => json(200, orderOf({ paymentStatus: 'pending' }))
-    server.routes['POST /orders/5/payments'] = () => fail(409, 'PAYMENT_LIMIT')
+  it('還沒去過綠界的訂單：不用查，直接去付款', async () => {
     await open('/orders/5')
-    await press('重新付款')
-    expect(alerts()).toContain('訊息:PAYMENT_LIMIT')
-    expect(() => button('重新付款')).toThrow()
-    expect(button('查付款結果')).toBeTruthy()
+    expect(text()).toContain('還沒付款')
+    expect(button('去付款')).toBeTruthy()
+    expect(() => button('再查一次')).toThrow()
   })
 
   it('別人的訂單：找不到', async () => {

@@ -8,3 +8,10 @@ export const checkEmail = (email) =>
 
 /** 去掉沒有說明的欄位 */
 export const only = (errors) => Object.fromEntries(Object.entries(errors).filter(([, text]) => text))
+
+/** 後端說「email」，欄位叫「電子郵件」；畫面上統一用欄位的說法 */
+const plain = (text) => text.replace(/\s*email\s*/gi, '電子郵件')
+export const inFieldWords = ({ message, fields }) => ({
+  message: plain(message),
+  fields: Object.fromEntries(Object.entries(fields ?? {}).map(([name, text]) => [name, plain(text)])),
+})
