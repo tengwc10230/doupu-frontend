@@ -30,7 +30,7 @@ const problem = computed(() => {
     <div class="what">
       <RouterLink
         :to="`/beans/${item.product.id}`"
-        class="font-display text-[1.15em] leading-snug font-black hover:underline"
+        class="font-display text-[1.15em] leading-snug font-black [overflow-wrap:anywhere] hover:underline"
         >{{ title }}</RouterLink
       >
       <p class="leading-snug">

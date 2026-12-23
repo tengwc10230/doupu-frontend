@@ -1,0 +1,70 @@
+<script setup>
+import { computed } from 'vue'
+import BeanThumb from '@/components/bean/BeanThumb.vue'
+import OrderStamp from './OrderStamp.vue'
+import TearSheet from './TearSheet.vue'
+import { formatDate, price } from '@/lib/format'
+import { FLAVORS, ROASTS, WEIGHTS } from '@/lib/labels'
+import { bagCount } from './orderStory'
+
+/** 訂單明細：左邊品項，右邊收件資料和總計。會員和後台共用；linkTo 決定豆名連去哪裡。 */
+const props = defineProps({
+  order: { type: Object, required: true },
+  linkTo: { type: Function, default: (id) => `/beans/${id}` },
+})
+const facts = computed(() => {
+  const { recipient: r, createdAt, paidAt } = props.order
+  return [
+    ['收件人', r.name],
+    ['手機', r.phone],
+    ['地址', r.address],
+    ['下單時間', formatDate(createdAt)],
+    ['付款時間', paidAt ? formatDate(paidAt) : '還沒付款'],
+  ]
+})
+</script>
+
+<template>
+  <TearSheet stub-label="收件資料和總計">
+    <ul aria-label="訂購的豆子">
+      <li
+        v-for="(item, i) in order.items"
+        :key="i"
+        class="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 border-b border-mo py-4 md:gap-x-6"
+      >
+        <BeanThumb :bean="item" :size="68" />
+        <div class="min-w-0 leading-snug">
+          <component
+            :is="item.productId ? 'RouterLink' : 'span'"
+            :to="item.productId ? linkTo(item.productId) : undefined"
+            class="font-display text-[1.1em] font-black [overflow-wrap:anywhere]"
+            :class="{ 'hover:underline': item.productId }"
+            >{{ item.name }}｜{{ ROASTS[item.roast].label }}</component
+          >
+          <p>{{ FLAVORS[item.flavor].label }}，{{ WEIGHTS[item.weight].label }}</p>
+          <p class="tabular-nums">{{ price(item.unitPrice) }} × {{ item.quantity }} 包</p>
+        </div>
+        <p class="self-end font-display font-black whitespace-nowrap tabular-nums md:self-center">
+          {{ price(item.subtotal) }}
+        </p>
+      </li>
+    </ul>
+    <template #stub>
+      <div class="flex items-start justify-between gap-4">
+        <p class="pt-1">
+          共 {{ bagCount(order) }} 包<b class="block text-[34px] leading-tight tabular-nums">{{
+            price(order.total)
+          }}</b>
+        </p>
+        <OrderStamp :key="order.status" :status="order.status" />
+      </div>
+      <dl class="mt-5 grid grid-cols-[auto_1fr] gap-x-5 gap-y-1 border-t border-mo pt-4 leading-snug">
+        <template v-for="[name, value] in facts" :key="name">
+          <dt class="text-mo-soft">{{ name }}</dt>
+          <dd class="[overflow-wrap:anywhere]">{{ value }}</dd>
+        </template>
+      </dl>
+      <slot />
+    </template>
+  </TearSheet>
+</template>

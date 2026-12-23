@@ -74,21 +74,28 @@ const size = computed(() => (shown.value.length > 12 ? 'long' : shown.value.leng
   @media (width >= 48rem) {
     .ticket {
       @apply block p-3;
+      container-type: inline-size;
     }
     figcaption {
-      @apply flex-nowrap justify-between pt-3 pl-0;
-    }
-    .top {
-      @apply w-auto shrink-0;
-    }
-    figcaption > :last-child {
-      @apply shrink-0;
+      @apply justify-between pt-3 pl-0;
     }
     .name {
       @apply flex-1 border-b border-mo text-center;
     }
-    .short {
-      font-size: 34px;
+    /* 夠寬才排成一行：豆譜藏書票＿＿＿藏書 */
+    @container (width >= 24rem) {
+      figcaption {
+        @apply flex-nowrap;
+      }
+      .top {
+        @apply w-auto shrink-0;
+      }
+      figcaption > :last-child {
+        @apply shrink-0;
+      }
+      .short {
+        font-size: 34px;
+      }
     }
   }
 }
