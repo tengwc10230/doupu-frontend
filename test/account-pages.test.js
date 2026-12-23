@@ -148,6 +148,48 @@ describe('購物車頁', () => {
     expect(button('填收件資料').getAttribute('href')).toBe('/checkout')
   })
 
+  it('切回這個分頁：換成別處改過的數量，正在輸入的不蓋掉', async () => {
+    await visit('/cart', { token: 'T1' })
+    server.routes['GET /cart'] = () => json(200, cartOf(line(1, 4)))
+    server.routes['PATCH /cart/items/1'] = ({ body }) => json(200, cartOf(line(1, body.quantity)))
+    window.dispatchEvent(new Event('focus'))
+    await settle()
+    expect(quantity()).toBe('4')
+    const input = document.querySelector('#main input')
+    input.value = '7'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    server.routes['GET /cart'] = () => json(200, cartOf(line(1, 5)))
+    document.dispatchEvent(new Event('visibilitychange'))
+    await settle()
+    expect(quantity()).toBe('7')
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    await settle()
+    expect(server.calls.at(-1)).toMatchObject({ key: 'PATCH /cart/items/1', body: { quantity: 7 } })
+    expect(quantity()).toBe('7')
+  })
+
+  it('別的分頁這時才存好：收到通知就重讀；自己存好也會通知別人', async () => {
+    await visit('/cart', { token: 'T1' })
+    server.routes['GET /cart'] = () => json(200, cartOf(line(1, 4)))
+    window.dispatchEvent(new StorageEvent('storage', { key: 'doupu.cart' }))
+    await settle()
+    expect(quantity()).toBe('4')
+    server.routes['PATCH /cart/items/1'] = ({ body }) => json(200, cartOf(line(1, body.quantity)))
+    await press('增加一包')
+    expect(quantity()).toBe('5')
+    expect(localStorage.getItem('doupu.cart')).toBeTruthy()
+  })
+
+  it('切回來時有豆子不見了：說是哪一支', async () => {
+    const other = { ...bean, id: 4, name: '尼耶利' }
+    server.routes['GET /cart'] = () => json(200, cartOf(line(1, 2), line(2, 1, { product: other })))
+    await visit('/cart', { token: 'T1' })
+    server.routes['GET /cart'] = () => json(200, cartOf(line(1, 2)))
+    window.dispatchEvent(new Event('focus'))
+    await settle()
+    expect(document.body.textContent).toContain('肯亞 尼耶利｜淺焙，半磅」已經不在購物車裡')
+  })
+
   it('移除後可以放回去', async () => {
     await visit('/cart', { token: 'T1' })
     server.routes['DELETE /cart/items/1'] = () => json(200, cartOf())

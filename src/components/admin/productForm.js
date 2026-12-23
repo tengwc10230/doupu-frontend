@@ -1,6 +1,7 @@
 /* 商品表單的資料轉換：畫面上一格一個值，後端要的是巢狀的商品 */
 import { ROASTS, WEIGHTS } from '@/lib/labels'
 
+export const MAX_STOCK = 1_000_000 // 和 API 合約一致
 export const SIZES = Object.keys(WEIGHTS)
 
 export const blankProduct = () => ({
@@ -64,7 +65,7 @@ export function checkProduct(v) {
   }
   for (const w of SIZES) {
     errors[`price_${w}`] = checkNumber(v[`price_${w}`], 1, 100000)
-    errors[`stock_${w}`] = checkNumber(v[`stock_${w}`], 0, 9999)
+    errors[`stock_${w}`] = checkNumber(v[`stock_${w}`], 0, MAX_STOCK)
   }
   return Object.fromEntries(Object.entries(errors).filter(([, text]) => text))
 }

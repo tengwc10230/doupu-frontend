@@ -13,6 +13,7 @@ import { useToastStore } from '@/stores/toast'
 import { api } from '@/lib/api'
 import { FLAVORS, PROCESSES, ROASTS, WEIGHTS, beanTitle, toOptions } from '@/lib/labels'
 import {
+  MAX_STOCK,
   SIZES,
   blankProduct,
   checkProduct,
@@ -192,7 +193,7 @@ const submitLabel = computed(() =>
             type="number"
             inputmode="numeric"
             min="0"
-            max="9999"
+            :max="MAX_STOCK"
             :error="errors[`stock_${w}`]"
           />
         </div>

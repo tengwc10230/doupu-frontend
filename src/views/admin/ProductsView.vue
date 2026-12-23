@@ -22,10 +22,11 @@ import { useToastStore } from '@/stores/toast'
 const LOW = 5
 const toast = useToastStore()
 const confirm = useConfirm()
-const { data, error, loading, filters, load, setQuery, patchItem } = usePagedList('/admin/products', [
-  'q',
-  'active',
-])
+const { data, error, loading, filters, load, setQuery, patchItem } = usePagedList(
+  '/admin/products',
+  ['q', 'active'],
+  { active: ['true', 'false'] },
+)
 
 const columns = [
   { key: 'title', label: '豆子', wide: true, class: 'md:min-w-60' },

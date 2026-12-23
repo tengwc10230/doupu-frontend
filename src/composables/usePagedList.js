@@ -4,8 +4,11 @@ import { api } from '@/lib/api'
 
 const PAGE_SIZE = 12
 
-/** 分頁列表：條件都在網址裡（keys 是用得到的），網址變了就重讀，舊的請求會取消。 */
-export function usePagedList(path, keys = []) {
+/**
+ * 分頁列表：條件都在網址裡（keys 是用得到的），網址變了就重讀，舊的請求會取消。
+ * allowed 是某個條件可以有的值，網址帶了別的就當作沒有這個條件。
+ */
+export function usePagedList(path, keys = [], allowed = {}) {
   const route = useRoute()
   const router = useRouter()
   const here = route.name
@@ -15,7 +18,8 @@ export function usePagedList(path, keys = []) {
   let current
 
   const one = (v) => [v].flat()[0] || undefined
-  const filters = computed(() => Object.fromEntries(keys.map((k) => [k, one(route.query[k])])))
+  const valid = (k, v) => (allowed[k]?.includes(v) === false ? undefined : v)
+  const filters = computed(() => Object.fromEntries(keys.map((k) => [k, valid(k, one(route.query[k]))])))
   const page = computed(() => Math.max(1, Math.trunc(Number(one(route.query.page))) || 1))
 
   async function load() {

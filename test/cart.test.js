@@ -103,6 +103,39 @@ describe('購物車', () => {
     expect(cart.items.map((i) => i.id)).toEqual([9])
   })
 
+  it('別的分頁改過：安靜重讀，不會回到讀取中；讀不到就先用舊的', async () => {
+    const answer = deferred()
+    server.routes['GET /cart'] = () => answer.promise
+    const job = cart.refresh()
+    await flush()
+    expect(cart).toMatchObject({ status: 'ready', count: 3 })
+    answer.resolve(json(200, cartOf([1, 4], [2, 1])))
+    await job
+    expect(cart.count).toBe(5)
+    server.routes['GET /cart'] = () => fail(500, 'INTERNAL')
+    await cart.refresh()
+    expect(cart).toMatchObject({ status: 'ready', count: 5 })
+  })
+
+  it('重讀還沒回來就按加號：數量已在別處改過，就不送出舊算的數量', async () => {
+    const answer = deferred()
+    server.routes['GET /cart'] = () => answer.promise
+    cart.refresh()
+    await flush()
+    const job = cart.setQuantity(1, 3)
+    answer.resolve(json(200, cartOf([1, 4], [2, 1])))
+    await expect(job).rejects.toMatchObject({ code: 'CHANGED_ELSEWHERE' })
+    expect(server.count('PATCH /cart/items/1')).toBe(0)
+    expect(cart.items[0]).toMatchObject({ quantity: 4, busy: false })
+  })
+
+  it('重讀時別處沒改過：客人剛按的數量照送', async () => {
+    server.routes['PATCH /cart/items/1'] = ({ body }) => json(200, cartOf([1, body.quantity], [2, 1]))
+    cart.refresh()
+    await cart.setQuantity(1, 3)
+    expect(cart.items[0].quantity).toBe(3)
+  })
+
   it('讀取失敗有錯誤狀態，可以重試', async () => {
     auth.logout()
     server.routes['GET /cart'] = () => fail(500, 'INTERNAL')

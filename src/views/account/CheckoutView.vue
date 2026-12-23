@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import BeanTitle from '@/components/account/BeanTitle.vue'
 import InlineAlert from '@/components/account/InlineAlert.vue'
@@ -8,16 +8,19 @@ import PaymentNote from '@/components/account/PaymentNote.vue'
 import RecipientForm from '@/components/account/RecipientForm.vue'
 import TearSheet from '@/components/account/TearSheet.vue'
 import BeanThumb from '@/components/bean/BeanThumb.vue'
+import { cartChanges, itemLabel } from '@/components/account/cartChanges'
 import AppButton from '@/components/ui/AppButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useForm } from '@/composables/useForm'
+import { useFreshCart } from '@/composables/useFreshCart'
 import { usePayment } from '@/composables/usePayment'
 import { api } from '@/lib/api'
+import { checkoutDraft } from '@/lib/checkoutDraft'
 import { price } from '@/lib/format'
-import { WEIGHTS, beanTitle } from '@/lib/labels'
+import { WEIGHTS } from '@/lib/labels'
 import { only } from '@/components/account/credentials'
 import { useAuthStore } from '@/stores/auth'
 import { useCartStore } from '@/stores/cart'
@@ -31,14 +34,20 @@ const { pay } = usePayment()
 
 if (cart.status !== 'loading') cart.load()
 
-/** 防重複鍵：進到這一頁產生一把，失敗重送沿用，後端就只會建立一張訂單 */
-const key = crypto.randomUUID()
+/** 防重複鍵：進到這一頁產生一把，失敗重送沿用，後端就只會建立一張訂單。確定上一張已成立才換新的。 */
+let key = crypto.randomUUID()
 const placed = shallowRef(null) // 建立好的訂單；有了就不再顯示表單
+const sent = shallowRef(null) // 最近一次送出時的購物車
+const unsure = ref(false) // 不知道上一次送到了沒有。後端的購物車可能已清空，要照 sent 原樣重送
+const already = ref(false) // 上一張其實已經成立，不能再改
 const lastRecipient = shallowRef(null)
+const bag = computed(() =>
+  unsure.value ? sent.value : { items: cart.items, total: cart.total, count: cart.count },
+)
 
 const cleanPhone = (phone) => phone.replace(/[\s-]/g, '')
 const { values, errors, message, saving, form, submit } = useForm(
-  { name: auth.user.name, phone: '', address: '' },
+  checkoutDraft.read(auth.user.id) ?? { name: auth.user.name, phone: '', address: '' },
   {
     check: (v) =>
       only({
@@ -47,13 +56,16 @@ const { values, errors, message, saving, form, submit } = useForm(
         address: v.address.trim().length >= 5 ? '' : '請填完整地址，至少 5 個字',
       }),
     send: async (v) => {
-      if (!cart.canCheckout) return
+      if (!cart.canCheckout && !unsure.value) return
+      sent.value = bag.value
+      already.value = false
       const recipient = { name: v.name.trim(), phone: cleanPhone(v.phone), address: v.address.trim() }
       placed.value = await api.post(
         '/orders',
-        { recipient, expectedTotal: cart.total },
+        { recipient, expectedTotal: sent.value.total },
         { headers: { 'Idempotency-Key': key } },
       )
+      checkoutDraft.clear()
       cart.load()
       await goPay()
     },
@@ -61,22 +73,42 @@ const { values, errors, message, saving, form, submit } = useForm(
   },
 )
 
+watch(values, (v) => checkoutDraft.write(auth.user.id, v))
+
+/** 購物車和客人剛才看到的不一樣，說清楚差在哪裡 */
+const explain = ({ gone, changed, from, to }) =>
+  !cart.items.length
+    ? gone.join('')
+    : `${[...gone, ...changed].join('')}${from === to ? '' : `總計從 ${price(from)}變成 ${price(to)}。`}確認後請再送出。`
+
+useFreshCart(
+  (changes) => (message.value = explain(changes)),
+  () => saving.value || Boolean(placed.value) || unsure.value,
+)
+
 async function onError(e) {
-  if (e.isNetwork) {
-    return { message: `${e.message}不確定訂單送到了沒有，直接再按一次就好，不會重複下單。` }
+  unsure.value = e.isNetwork || e.status >= 500
+  if (unsure.value) {
+    return {
+      message: `${e.message}不確定訂單送到了沒有。直接再按一次就好，不會重複下單；收件資料也可以先改，會用最後送出的。`,
+    }
   }
   if (e.status === 400) {
     const fields = Object.entries(e.fields).map(([name, text]) => [name.replace('recipient.', ''), text])
     return { fields: Object.fromEntries(fields) }
   }
   if (e.status !== 409) return
-  const before = cart.total
-  const item = cart.items.find((i) => i.variantId === e.variantId)
-  await cart.load()
-  if (e.code === 'TOTAL_CHANGED') {
-    return { message: `價格有變動，總計從 ${price(before)} 變成 ${price(cart.total)}。確認後請再送出一次。` }
+  const item = sent.value.items.find((i) => i.variantId === e.variantId)
+  if (e.code === 'ORDER_ALREADY_PLACED') {
+    already.value = true
+    key = crypto.randomUUID()
+    cart.load()
+    return { message: '' }
   }
-  if (item) return { message: `${beanTitle(item.product)}，${WEIGHTS[item.weight].label}：${e.message}` }
+  await cart.load()
+  if (e.code === 'TOTAL_CHANGED' || e.code === 'CART_EMPTY')
+    return { message: explain(cartChanges(sent.value.items, cart.items)) }
+  if (item) return { message: `${itemLabel(item)}：${e.message}` }
 }
 
 /** 訂單已經在了，付款沒開始就到訂單頁，那裡可以再付 */
@@ -128,10 +160,19 @@ function useLast() {
     />
     <LoadingState v-else-if="cart.status !== 'ready'" label="正在讀取購物車" />
     <EmptyState
-      v-else-if="!cart.items.length"
+      v-else-if="!bag.items.length && already"
+      class="px-0!"
+      title="上一張訂單已經成立"
+      message="你上次送出時就成立了，收件資料不會再改。請到「我的訂單」看它現在的狀況。"
+    >
+      <AppButton to="/orders">看我的訂單</AppButton>
+      <template #plate><NewestBean /></template>
+    </EmptyState>
+    <EmptyState
+      v-else-if="!bag.items.length && !saving"
       class="px-0!"
       title="沒有要結帳的豆子"
-      message="購物車是空的。如果你剛才已經送出，訂單會在「我的訂單」裡。"
+      :message="`${message || '購物車是空的。'}如果你剛才已經送出，訂單會在「我的訂單」裡。`"
     >
       <AppButton to="/beans">找豆子</AppButton>
       <RouterLink to="/orders" class="link">看我的訂單</RouterLink>
@@ -150,9 +191,9 @@ function useLast() {
           <RecipientForm :values="values" :errors="errors" />
         </div>
         <template #stub>
-          <h2 class="text-[26px] leading-tight">一共 {{ cart.count }} 包</h2>
+          <h2 class="text-[26px] leading-tight">一共 {{ bag.count }} 包</h2>
           <ul class="mt-4 border-y border-mo">
-            <li v-for="item in cart.items" :key="item.id" class="flex items-center gap-3 py-2 leading-snug">
+            <li v-for="item in bag.items" :key="item.id" class="flex items-center gap-3 py-2 leading-snug">
               <BeanThumb :bean="item.product" :size="48" />
               <span class="min-w-0 flex-1" :class="{ 'text-zhu-deep': !item.available }"
                 ><BeanTitle
@@ -165,10 +206,14 @@ function useLast() {
             </li>
           </ul>
           <p class="flex items-baseline justify-between gap-4 pt-3">
-            總計<b class="text-[34px] leading-tight tabular-nums">{{ price(cart.total) }}</b>
+            總計<b class="text-[34px] leading-tight tabular-nums">{{ price(bag.total) }}</b>
           </p>
-          <InlineAlert :message="message" class="mt-4" />
-          <AppButton v-if="cart.canCheckout" type="submit" block :loading="saving" class="mt-5">{{
+          <InlineAlert v-if="already" class="mt-4">
+            上一張訂單在你上次送出時就已經成立，收件資料不會再改。購物車裡的還要買的話，可以再送出一張新的。
+            <RouterLink to="/orders" class="link inline-flex min-h-11 items-center">看我的訂單</RouterLink>
+          </InlineAlert>
+          <InlineAlert v-else :message="message" class="mt-4" />
+          <AppButton v-if="cart.canCheckout || unsure" type="submit" block :loading="saving" class="mt-5">{{
             saving ? '正在建立訂單' : '送出訂單，去付款'
           }}</AppButton>
           <AppButton v-else to="/cart" block class="mt-5">回購物車修改</AppButton>

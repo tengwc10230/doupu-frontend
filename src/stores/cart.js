@@ -1,8 +1,12 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
-import { api } from '@/lib/api'
+import { ApiError, api } from '@/lib/api'
+import { checkoutDraft } from '@/lib/checkoutDraft'
+import { local } from '@/lib/storage'
 import { useAuthStore } from './auth'
 
+/** 改過購物車就寫一次，別的分頁會收到 storage 事件（見 useFreshCart） */
+export const CART_CHANGED = 'doupu.cart'
 const EMPTY = { items: [], total: 0, count: 0 }
 
 /**
@@ -12,6 +16,7 @@ const EMPTY = { items: [], total: 0, count: 0 }
  * - 改數量先顯示在畫面上（wanted），後端確認後才算數；失敗就拿掉 wanted，畫面自然還原。
  * - 連按加減只送最後一次的數量。
  * - 任何操作失敗都會重讀一次，因為庫存可能變了，斷線時也不知道後端有沒有收到。
+ * - 切回分頁時安靜重讀（refresh）。重讀發現數量在別處改過，還沒送出的改數量就作廢，因為它是照舊數字算的。
  * - 登出或換人時清空；上一個人還沒回來的回應會被丟掉。
  */
 export const useCartStore = defineStore('cart', () => {
@@ -22,7 +27,9 @@ export const useCartStore = defineStore('cart', () => {
   const wanted = reactive(new Map()) // 品項 id → 想要的數量
   const removing = reactive(new Set())
   const scheduled = new Map() // 品項 id → 排隊中、還沒送出的改數量
+  const outdated = new Set() // 還沒送出、但數量已在別處改過的品項
   let queue = Promise.resolve()
+  let refreshing = null
 
   const items = computed(() =>
     server.value.items.map((item) => {
@@ -58,6 +65,7 @@ export const useCartStore = defineStore('cart', () => {
     wanted.clear()
     removing.clear()
     scheduled.clear()
+    outdated.clear()
   }
 
   /** 排隊執行；輪到時若已換人就不送，回來時若已換人就不收 */
@@ -88,10 +96,27 @@ export const useCartStore = defineStore('cart', () => {
     }
   }
 
+  /** 切回分頁時用：畫面不閃，讀不到就先用手上的。連續呼叫只讀一次。 */
+  function refresh() {
+    if (status.value !== 'ready') return load()
+    refreshing ??= enqueue(async () => {
+      const cart = await api.get('/cart')
+      for (const id of scheduled.keys()) {
+        const quantity = (items) => items.find((i) => i.id === id)?.quantity
+        if (quantity(cart.items) !== quantity(server.value.items)) outdated.add(id)
+      }
+      return cart
+    })
+      .catch(() => {})
+      .finally(() => (refreshing = null))
+    return refreshing
+  }
+
   /** 送出操作；失敗就重讀，再把原本的錯誤交給畫面 */
   async function mutate(send) {
     try {
       await enqueue(send)
+      local.write(CART_CHANGED, Date.now())
     } catch (e) {
       if (auth.token) await enqueue(() => api.get('/cart')).catch(() => {})
       throw e
@@ -108,6 +133,8 @@ export const useCartStore = defineStore('cart', () => {
     const job = mutate(() => {
       scheduled.delete(id)
       sent = wanted.get(id)
+      if (outdated.delete(id))
+        throw new ApiError(409, { code: 'CHANGED_ELSEWHERE', message: '數量剛才在別的地方改過' })
       return api.patch(`/cart/items/${id}`, { quantity: sent })
     }).finally(() => {
       // 等待期間又改過的話，留給下一個請求
@@ -131,11 +158,12 @@ export const useCartStore = defineStore('cart', () => {
   watch(
     () => auth.user?.id,
     (id) => {
+      if (!auth.token && !auth.expired) checkoutDraft.clear() // 登出；過期的話要留著
       reset()
       if (id) load()
     },
     { immediate: true, flush: 'sync' },
   )
 
-  return { items, count, total, status, error, syncing, canCheckout, load, add, setQuantity, remove }
+  return { items, count, total, status, error, syncing, canCheckout, load, refresh, add, setQuantity, remove }
 })

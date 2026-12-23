@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import BeanTitle from '@/components/account/BeanTitle.vue'
+import { itemLabel as label } from '@/components/account/cartChanges'
 import CartLine from '@/components/account/CartLine.vue'
 import NewestBean from '@/components/account/NewestBean.vue'
 import TearSheet from '@/components/account/TearSheet.vue'
@@ -9,8 +10,9 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
+import { useFreshCart } from '@/composables/useFreshCart'
 import { price } from '@/lib/format'
-import { WEIGHTS, beanTitle } from '@/lib/labels'
+import { WEIGHTS } from '@/lib/labels'
 import { useAuthStore } from '@/stores/auth'
 import { useCartStore } from '@/stores/cart'
 import { useToastStore } from '@/stores/toast'
@@ -23,7 +25,9 @@ const list = ref(null)
 
 if (cart.status !== 'loading') cart.load() // 價格和庫存可能變了
 
-const label = (item) => `${beanTitle(item.product)}，${WEIGHTS[item.weight].label}`
+// 數量和價格看得到，不見的豆子才需要說
+useFreshCart(({ gone }) => gone.length && toast.show(gone.join('')))
+
 const blocked = computed(() => cart.items.filter((i) => !i.available).length)
 
 /** 說明留在那一列；那一列已經不在就用提示訊息。登入過期由 App 處理。 */
@@ -39,6 +43,8 @@ async function setQuantity(item, quantity) {
     await cart.setQuantity(item.id, quantity)
   } catch (e) {
     const now = cart.items.find((i) => i.id === item.id)?.quantity
+    if (now && e.code === 'CHANGED_ELSEWHERE')
+      return explain(item, `${e.message}，現在是 ${now} 包。還要改的話，請再按一次。`)
     explain(
       item,
       now ? `${e.message.replace(/。$/, '')}。數量還是 ${now} 包。` : `${label(item)}：${e.message}`,

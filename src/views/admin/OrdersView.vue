@@ -16,11 +16,11 @@ import { usePagedList } from '@/composables/usePagedList'
 import { formatDate, price } from '@/lib/format'
 import { ORDER_STATUS, toOptions } from '@/lib/labels'
 
-const { data, error, loading, filters, load, setQuery } = usePagedList('/admin/orders', [
-  'q',
-  'status',
-  'refundDue',
-])
+const { data, error, loading, filters, load, setQuery } = usePagedList(
+  '/admin/orders',
+  ['q', 'status', 'refundDue'],
+  { status: Object.keys(ORDER_STATUS), refundDue: ['true'] },
+)
 
 const columns = [
   { key: 'number', label: '訂單', wide: true },

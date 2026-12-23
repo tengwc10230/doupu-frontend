@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { blankProduct, checkProduct } from '@/components/admin/productForm'
 import { cartOf, deferred, fail, fakeServer, json, member } from './helpers'
 import { alerts, button, errorOf, field, fill, press, settle, submit, text, visit } from './page'
 
@@ -146,6 +147,12 @@ describe('新增商品', () => {
 })
 
 describe('編輯商品', () => {
+  it('庫存上限和後端一致：一百萬可以，再多就擋', () => {
+    const v = { ...blankProduct(), stock_half_pound: 1000000, stock_one_pound: 1000001 }
+    expect(checkProduct(v).stock_half_pound).toBeUndefined()
+    expect(checkProduct(v).stock_one_pound).toContain('1000000')
+  })
+
   it('編輯期間賣掉了：更新庫存並說明，其他改過的字留著，再存就成功', async () => {
     const router = await open('/admin/products/7/edit')
     await fill({ 介紹: '改過的介紹', 半磅庫存: '20' })
