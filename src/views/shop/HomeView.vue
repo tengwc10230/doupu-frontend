@@ -1,10 +1,15 @@
 <script setup>
-import PageHeader from '@/components/ui/PageHeader.vue'
+import HeroPress from '@/components/home/HeroPress.vue'
+import FinderSection from '@/components/home/FinderSection.vue'
+import FoldAlbum from '@/components/home/FoldAlbum.vue'
+import LegendSection from '@/components/home/LegendSection.vue'
 </script>
 
 <template>
-  <div class="page pb-20">
-    <PageHeader title="首頁" />
-    <p class="mt-6">這一頁製作中。</p>
+  <div>
+    <HeroPress />
+    <FinderSection />
+    <FoldAlbum />
+    <LegendSection />
   </div>
 </template>

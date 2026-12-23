@@ -6,6 +6,8 @@ defineProps({
   title: { type: String, default: '這一塊沒印出來' },
   message: { type: String, default: '伺服器出了問題，請稍後再試。' },
   loading: Boolean,
+  /** 整頁只有它時用 h1 */
+  heading: { type: String, default: 'h2' },
 })
 defineEmits(['retry'])
 </script>
@@ -27,7 +29,7 @@ defineEmits(['retry'])
         </g>
       </svg>
       <div class="py-8 pl-6">
-        <h2 class="text-[clamp(26px,3vw,38px)] leading-snug">{{ title }}</h2>
+        <component :is="heading" class="text-[clamp(26px,3vw,38px)] leading-snug">{{ title }}</component>
         <p class="mt-2">{{ message }}</p>
         <div class="mt-6 flex flex-wrap items-center gap-4">
           <AppButton :loading="loading" @click="$emit('retry')">再試一次</AppButton>

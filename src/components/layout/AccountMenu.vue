@@ -17,7 +17,7 @@ function onEscape() {
   close()
   menu.value.querySelector('summary').focus()
 }
-const onFocusOut = (e) => menu.value.contains(e.relatedTarget) || close()
+const onFocusOut = (e) => menu.value?.contains(e.relatedTarget) || close() // 登出時選單先消失，才輪到失去焦點
 </script>
 
 <template>

@@ -53,13 +53,13 @@ const typed = () => set(text.value.trim() === '' ? NaN : Number(text.value))
 
 @layer components {
   button {
-    @apply grid size-12 place-items-center hover:not-disabled:bg-mo hover:not-disabled:text-paper disabled:cursor-not-allowed disabled:text-mo/30;
+    @apply grid h-11.5 w-12 place-items-center hover:not-disabled:bg-mo hover:not-disabled:text-paper disabled:cursor-not-allowed disabled:text-mo/30;
   }
   svg {
     @apply w-3 fill-none stroke-current stroke-2;
   }
   input {
-    @apply h-12 w-12 border-x border-mo text-center font-display text-[20px] font-black tabular-nums;
+    @apply h-11.5 w-12 border-x border-mo text-center font-display text-[20px] font-black tabular-nums;
   }
 }
 </style>

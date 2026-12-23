@@ -37,9 +37,10 @@ export function sky(P, o) {
   } else {
     for (let y = 3 * u; y < h * 0.8; y += 6.2 * u) {
       const t = (o.night ? 2.3 : 1.9) * u * (1 - (y / h) * 0.95)
-      k.moveTo(0, y - t / 2)
-      for (let x = 0; x <= w; x += 24) k.lineTo(x, y - t / 2 + Math.sin((x * 0.011) / u + y * 0.05) * 0.7)
-      for (let x = w; x >= 0; x -= 24)
+      k.moveTo(-24, y - t / 2)
+      for (let x = -24; x <= w + 24; x += 24)
+        k.lineTo(x, y - t / 2 + Math.sin((x * 0.011) / u + y * 0.05) * 0.7)
+      for (let x = w + 24; x >= -24; x -= 24)
         k.lineTo(x, y + t / 2 + Math.sin((x * 0.011) / u + y * 0.05) * 0.7 + (r() - 0.5) * 0.5)
       k.closePath()
     }

@@ -1,0 +1,67 @@
+<script setup>
+import { ref } from 'vue'
+import { useSession } from '@/composables/useSession'
+import { WEIGHTS, beanTitle } from '@/lib/labels'
+import { price } from '@/lib/format'
+
+/** 兩種重量各一顆按鈕，按一下放一包進購物車。成功後發出 added。 */
+const props = defineProps({ bean: { type: Object, required: true } })
+const emit = defineEmits(['added'])
+const { addToCart } = useSession()
+const busy = ref(null)
+const done = ref(null)
+
+async function buy(v) {
+  if (busy.value) return
+  busy.value = v.id
+  const ok = await addToCart({
+    variantId: v.id,
+    quantity: 1,
+    label: `${beanTitle(props.bean)}，${WEIGHTS[v.weight].label}`,
+  })
+  busy.value = null
+  if (!ok) return
+  emit('added')
+  done.value = v.id
+  setTimeout(() => (done.value = null), 1400)
+}
+</script>
+
+<template>
+  <div class="flex gap-2.5">
+    <button
+      v-for="v in bean.variants"
+      :key="v.id"
+      type="button"
+      class="buy"
+      :class="{ done: done === v.id }"
+      :disabled="!v.stock"
+      :aria-busy="busy === v.id"
+      :aria-label="`${beanTitle(bean)}，${WEIGHTS[v.weight].label}，${v.stock ? `${price(v.price)}，放進購物車` : '售完'}`"
+      @click="buy(v)"
+    >
+      <template v-if="done === v.id">已放進購物車</template>
+      <template v-else
+        >{{ WEIGHTS[v.weight].label }} <b>{{ v.stock ? price(v.price) : '售完' }}</b></template
+      >
+    </button>
+  </div>
+</template>
+
+<style scoped>
+@reference '@/assets/main.css';
+@layer components {
+  .buy {
+    @apply min-h-12 flex-1 border-2 border-mo px-2 leading-tight whitespace-nowrap transition-colors duration-150 hover:bg-mo hover:text-paper;
+  }
+  .buy[aria-busy='true'] {
+    @apply cursor-progress bg-paper-dim text-mo;
+  }
+  .buy:disabled {
+    @apply cursor-not-allowed border-mo-soft bg-transparent text-mo-soft;
+  }
+  .done {
+    @apply border-zhu-field bg-zhu-field text-white;
+  }
+}
+</style>

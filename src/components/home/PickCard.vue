@@ -1,0 +1,27 @@
+<script setup>
+import BeanPlate from '@/components/bean/BeanPlate.vue'
+import BuyButtons from '@/components/bean/BuyButtons.vue'
+import { FLAVORS, PROCESSES, ROASTS } from '@/lib/labels'
+
+/** 選中的那一支：換豆子時圖版重印 */
+defineProps({ bean: { type: Object, required: true }, ratio: { type: String, default: '34 / 40' } })
+defineEmits(['added'])
+</script>
+
+<template>
+  <article class="bg-paper p-3.5 pb-5">
+    <BeanPlate :bean="bean" :ratio="ratio" print />
+    <div class="px-1.5 pt-3.5">
+      <h3 class="bean-name text-[clamp(22px,1.9vw,27px)] leading-snug">
+        {{ bean.country }} {{ bean.name }}｜{{ ROASTS[bean.roast].label }}
+      </h3>
+      <p class="mb-3">
+        喝起來有{{ bean.notes.join('、') }}。{{ FLAVORS[bean.flavor].label }}，{{
+          PROCESSES[bean.process].label
+        }}。
+        <RouterLink :to="`/beans/${bean.id}`" class="link whitespace-nowrap">看介紹</RouterLink>
+      </p>
+      <BuyButtons :bean="bean" @added="$emit('added')" />
+    </div>
+  </article>
+</template>

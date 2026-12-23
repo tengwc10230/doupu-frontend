@@ -1,6 +1,7 @@
 import { INKS, Press, rng } from './ink.js'
 import { cloud, ridge, shrubs, sky, smoke, water } from './scenery.js'
 import { branch, cherry, flower, leaf } from './botany.js'
+import { TITLE } from './title.js'
 import { HERO_MOUNTAIN, mountainOf } from './origins.js'
 
 /* 圖版四層：山形＝產地、天色＝烘焙度、天空刻線＝處理法、枝頭＝風味。
@@ -436,7 +437,9 @@ export function drawThumb(bean, w, h, scale) {
 export function drawHero(w, h, scale) {
   const P = new Press(w, h, scale, INKS.base)
   const wide = w > h * 1.15
-  const u = wide ? h / 720 : w / 350
+  // 直幅的枝葉不能長到蓋住書名
+  const m = Math.min(w, h * 0.64)
+  const u = wide ? h / 720 : m / 350
   const asp = wide ? 2 : 0.9
   sky(P, {
     tones: [
@@ -487,7 +490,8 @@ export function drawHero(w, h, scale) {
       0,
     ],
   })
-  smoke(P, w * (wide ? 0.36 : 0.3), y1 - amp * 0.98, u * 1.25)
+  // 直幅的煙往左飄，避開書名
+  smoke(P, w * (wide ? 0.36 : 0.3), y1 - amp * 0.98, u * (wide ? 1.25 : 0.8), wide ? 1 : -1)
   const slope = (stops, pad = 0) => ({ g: [0, y1 - amp, 0, y1 + pad], s: stops })
   ridge(P, {
     asp,
@@ -540,8 +544,13 @@ export function drawHero(w, h, scale) {
   const size = wide ? Math.min(h * 0.5, w * 0.27) : Math.min(w * 0.52, h * 0.34)
   const tx = w * (wide ? 0.8 : 0.7)
   const ty = h * (wide ? 0.275 : 0.2)
-  P.text('豆', tx, ty, size, [0, 0, 0, 0])
-  P.text('譜', tx, ty + size * 0.97, size, [0, 0, 0, 0])
+  const place = (glyph, y) => {
+    const path = new Path2D()
+    path.addPath(new Path2D(TITLE[glyph]), { a: size / 1000, d: size / 1000, e: tx, f: y })
+    P.knock(path)
+  }
+  place('豆', ty)
+  place('譜', ty + size * 0.97)
 
   const shared = {
     ripe: (q) => {
@@ -576,9 +585,9 @@ export function drawHero(w, h, scale) {
       ...shared,
       u,
       count: 6,
-      fruit: w * 0.046,
+      fruit: m * 0.046,
       nodes: 4,
-      leaf: w * 0.46,
+      leaf: m * 0.46,
       veins: 8,
       hatch: 5,
       pts: pts([

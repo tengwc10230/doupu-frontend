@@ -1,0 +1,114 @@
+<script setup>
+import { useTemplateRef } from 'vue'
+import RoastMark from '@/components/bean/RoastMark.vue'
+import { usePlate } from '@/composables/usePlate'
+import { plateFields } from '@/press/studio'
+import { FLAVORS, PROCESSES, ROASTS, beanTitle } from '@/lib/labels'
+import { price } from '@/lib/format'
+
+/**
+ * 摺冊的一摺。斜面畫在 canvas 裡而不是用 CSS 傾斜，邊緣才平滑，字也保持端正。
+ * down：這一摺往右下斜；相鄰兩摺相反，山才會連著山。
+ */
+const props = defineProps({ bean: { type: Object, required: true }, down: Boolean })
+const SLOPE = 0.042 // 每 1px 寬下降多少
+const canvas = useTemplateRef('canvas')
+const drop = (el) => Math.round(el.clientWidth * SLOPE)
+
+function place(image, el, scale) {
+  const w = image.width
+  const d = drop(el) * scale
+  el.width = w
+  el.height = image.height + d
+  const c = el.getContext('2d')
+  const k = d / w
+  c.setTransform(1, props.down ? k : -k, 0, 1, 0, props.down ? 0 : d)
+  c.drawImage(image, 0, 0)
+  // 背光的那一面
+  c.globalCompositeOperation = 'source-atop'
+  const g = c.createLinearGradient(0, 0, w, 0)
+  const stops = props.down
+    ? [
+        [0.5, '#0b2a3500'],
+        [1, '#0b2a3544'],
+      ]
+    : [
+        [0, '#0b2a355c'],
+        [0.6, '#0b2a3518'],
+      ]
+  stops.forEach(([o, color]) => g.addColorStop(o, color))
+  c.fillStyle = g
+  c.fillRect(0, 0, w, image.height)
+}
+
+usePlate(canvas, () => ({ type: 'bean', bean: plateFields(props.bean) }), {
+  place,
+  height: (el) => el.clientHeight - drop(el),
+})
+</script>
+
+<template>
+  <li class="leaf" :class="down ? 'down' : 'up'" :style="{ '--slope': SLOPE }">
+    <canvas ref="canvas" aria-hidden="true" />
+    <div class="caption">
+      <h3 class="bean-name text-[22px] leading-snug">
+        <!-- 拖曳摺冊時，瀏覽器不要把連結當成可拖的東西 -->
+        <RouterLink
+          :to="`/beans/${bean.id}`"
+          draggable="false"
+          class="after:absolute after:inset-0"
+          :aria-label="beanTitle(bean)"
+        >
+          <span class="block font-text text-[17px] font-normal">{{ bean.country }}</span>{{ bean.name }}
+        </RouterLink>
+      </h3>
+      <p class="mt-1.5 flex items-center gap-2">
+        <RoastMark :roast="bean.roast" />{{ ROASTS[bean.roast].label }}，{{ FLAVORS[bean.flavor].label }}，{{
+          PROCESSES[bean.process].label
+        }}
+      </p>
+      <p>{{ bean.notes.join('、') }}</p>
+      <p>
+        <b class="text-[19px]">{{ price(bean.minPrice) }}</b> 起
+      </p>
+    </div>
+  </li>
+</template>
+
+<style scoped>
+@reference '@/assets/main.css';
+@layer components {
+  .leaf {
+    @apply relative w-[78vw] max-w-[372px] flex-none snap-start text-mo sm:w-[clamp(286px,25.5vw,372px)];
+    direction: ltr;
+    container-type: inline-size;
+  }
+  canvas {
+    @apply relative z-1 block w-full;
+    aspect-ratio: 34 / 47.5;
+  }
+  .caption {
+    --d: calc(100cqw * var(--slope));
+    @apply bg-paper px-5 pb-9 leading-relaxed;
+    margin-top: calc(-1 * var(--d) - 1px);
+    padding-top: calc(var(--d) + 14px);
+  }
+  .down .caption {
+    background-image: linear-gradient(90deg, #0b2a3500 50%, #0b2a3530);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - var(--d)));
+  }
+  .up .caption {
+    background-image: linear-gradient(90deg, #0b2a353c, #0b2a350c 60%);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--d)), 0 100%);
+  }
+  .leaf:hover h3 a {
+    @apply underline decoration-2 underline-offset-4;
+  }
+  .leaf:has(:focus-visible) .caption {
+    box-shadow: inset 0 0 0 4px var(--color-zhu);
+  }
+  .leaf a:focus-visible {
+    outline: none;
+  }
+}
+</style>

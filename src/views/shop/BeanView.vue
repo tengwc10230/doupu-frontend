@@ -1,10 +1,166 @@
 <script setup>
-import PageHeader from '@/components/ui/PageHeader.vue'
+import { computed, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import BeanGrid from '@/components/bean/BeanGrid.vue'
+import BeanPlate from '@/components/bean/BeanPlate.vue'
+import RoastMark from '@/components/bean/RoastMark.vue'
+import PlateReading from '@/components/shop/PlateReading.vue'
+import PurchaseForm from '@/components/shop/PurchaseForm.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import ErrorState from '@/components/ui/ErrorState.vue'
+import LoadingState from '@/components/ui/LoadingState.vue'
+import { useCatalog } from '@/composables/useCatalog'
+import { useRequest } from '@/composables/useRequest'
+import { otherRoasts, similar } from '@/lib/beans'
+import { FLAVORS, PROCESSES, ROASTS, beanTitle } from '@/lib/labels'
+import { setTitle } from '@/router'
+
+const route = useRoute()
+const id = computed(() => (route.name === 'bean' ? Number(route.params.id) : null))
+const { data, error, loading, reload } = useRequest(() =>
+  id.value ? { path: `/products/${id.value}` } : null,
+)
+// 換到另一支時，上一支的資料先不要留在畫面上
+const bean = computed(() => (data.value?.id === id.value ? data.value : null))
+watch(bean, (b) => b && setTitle(beanTitle(b)), { immediate: true })
+
+const { beans } = useCatalog()
+const roasts = computed(() => (bean.value ? otherRoasts(beans.value, bean.value) : []))
+const near = computed(() => (bean.value ? similar(beans.value, bean.value) : []))
 </script>
 
 <template>
-  <div class="page pb-20">
-    <PageHeader title="咖啡豆" />
-    <p class="mt-6">這一頁製作中。</p>
-  </div>
+  <article v-if="bean" class="page pt-3 pb-20 md:pt-6 md:pb-28">
+    <div
+      class="grid items-start gap-x-[clamp(28px,5vw,88px)] gap-y-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+    >
+      <!-- 換豆子時整張重來，才會重新套印 -->
+      <BeanPlate :key="bean.id" :bean="bean" ratio="var(--plate)" print class="plate" />
+
+      <div class="md:pt-2">
+        <h1>
+          <span class="block font-text text-[clamp(20px,1.8vw,26px)] leading-snug font-normal">{{
+            bean.country
+          }}</span>
+          <span class="bean-name block text-[clamp(38px,5vw,74px)] leading-[1.12]">{{ bean.name }}</span>
+          <span class="mt-3 flex items-center gap-3 text-[clamp(20px,1.8vw,26px)] leading-snug">
+            <RoastMark :roast="bean.roast" /><span class="sr-only">｜</span>{{ ROASTS[bean.roast].label }}
+            <span v-if="roasts.length" class="font-text text-[17px] font-normal">
+              <template v-for="(r, i) in roasts" :key="r.id"
+                >{{ i ? '、' : '也有'
+                }}<RouterLink :to="`/beans/${r.id}`" class="link">{{
+                  ROASTS[r.roast].label
+                }}</RouterLink></template
+              >
+            </span>
+          </span>
+        </h1>
+
+        <div class="notes">
+          <ul aria-label="喝起來像">
+            <li v-for="n in bean.notes" :key="n">{{ n }}</li>
+          </ul>
+        </div>
+
+        <PurchaseForm :bean="bean" @added="reload">
+          <template v-if="near.length" #sold-out
+            >可以先看口味最近的<RouterLink :to="`/beans/${near[0].id}`" class="link"
+              >{{ near[0].country }} {{ near[0].name }}</RouterLink
+            >。</template
+          >
+        </PurchaseForm>
+
+        <p class="mt-5 max-w-[34em] whitespace-pre-line">{{ bean.description }}</p>
+
+        <dl class="facts">
+          <div>
+            <dt>產地</dt>
+            <dd>{{ bean.country }}</dd>
+          </div>
+          <div>
+            <dt>處理法</dt>
+            <dd>{{ PROCESSES[bean.process].label }}</dd>
+          </div>
+          <div>
+            <dt>風味</dt>
+            <dd>
+              <RouterLink :to="{ path: '/beans', query: { flavor: bean.flavor } }" class="link">{{
+                FLAVORS[bean.flavor].label
+              }}</RouterLink>
+            </dd>
+          </div>
+          <div>
+            <dt>研磨</dt>
+            <dd>只賣原豆，沖煮前再磨</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+
+    <PlateReading :bean="bean" class="mt-16 md:mt-28" />
+
+    <section v-if="near.length" class="mt-16 md:mt-28" aria-labelledby="near-title">
+      <h2 id="near-title" class="mb-5 text-[clamp(26px,3vw,40px)] leading-tight md:mb-7">口味相近的豆子</h2>
+      <BeanGrid :beans="near" class="near" />
+    </section>
+  </article>
+
+  <EmptyState
+    v-else-if="error?.status === 404"
+    heading="h1"
+    title="這支豆子不在架上"
+    message="它可能賣完下架了，或網址打錯了。"
+  >
+    <AppButton to="/beans">看全部豆子</AppButton>
+  </EmptyState>
+  <ErrorState
+    v-else-if="error"
+    heading="h1"
+    title="這張圖版沒印出來"
+    :message="error.message"
+    :loading="loading"
+    @retry="reload"
+  />
+  <LoadingState v-else label="正在上墨" />
 </template>
+
+<style scoped>
+@reference '@/assets/main.css';
+@layer components {
+  .plate {
+    --plate: 1 / 1;
+  }
+  @media (width >= 48rem) {
+    .plate {
+      --plate: 34 / 41;
+      position: sticky;
+      top: 20px;
+      max-height: calc(100svh - 40px);
+    }
+  }
+  .notes {
+    @apply my-5 overflow-hidden border-y border-mo py-3 md:my-7 md:py-4;
+  }
+  /* 左移一個格寬，換行後每行開頭的分隔線都會被切掉 */
+  .notes ul {
+    @apply -ml-[17px] flex flex-wrap gap-y-1;
+  }
+  .notes li {
+    @apply border-l border-mo px-4 font-display text-[clamp(21px,2vw,29px)] leading-snug font-black;
+  }
+  .facts {
+    @apply mt-7 border-t border-mo;
+  }
+  .facts div {
+    @apply grid grid-cols-[6rem_1fr] border-b border-mo/35 py-2;
+  }
+  .facts dt {
+    @apply text-mo-soft;
+  }
+  /* 固定四支：三欄時會落單，所以平板維持兩欄 */
+  .near {
+    @apply lg:grid-cols-4;
+  }
+}
+</style>
