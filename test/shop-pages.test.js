@@ -54,9 +54,12 @@ describe('商品頁的固定購買列', () => {
   })
 
   it('選好的規格看到一半賣完：停在原規格顯示售完，不自動換成另一種', async () => {
-    await visit('/beans/1', { token: 'T' })
-    const half = { ...bean(8), variants: bean(8).variants.map((v) => (v.id === 10 ? { ...v, stock: 0 } : v)) }
-    server.routes['GET /products/1'] = () => json(200, half)
+    // 用另一支豆子，免得這裡的售完留在商品快取裡影響別的測試
+    const other = { ...bean(8), id: 2 }
+    server.routes['GET /products/2'] = () => json(200, other)
+    await visit('/beans/2', { token: 'T' })
+    const half = { ...other, variants: other.variants.map((v) => (v.id === 10 ? { ...v, stock: 0 } : v)) }
+    server.routes['GET /products/2'] = () => json(200, half)
     server.routes['POST /cart/items'] = () =>
       json(409, { error: { code: 'INSUFFICIENT_STOCK', message: '庫存不足', available: 0 } })
     const button = document.querySelector('[data-bar] button')
