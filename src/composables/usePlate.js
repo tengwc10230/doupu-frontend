@@ -3,13 +3,24 @@ import { INKS } from '@/press/ink'
 import { order, pixelRatio } from '@/press/studio'
 import { Sheet } from '@/press/sheet'
 
+function paste(image, el) {
+  el.width = image.width
+  el.height = image.height
+  el.getContext('2d').drawImage(image, 0, 0)
+}
+
 /**
  * 把圖版畫到 canvas：快進入畫面才畫、尺寸變了重畫、離開頁面就停。
  *
  * spec()  回傳工作單 { type, bean, … }，內容變了會重畫
  * print() 回傳 true 時，看得到之後才四色套印；換豆子會重印
+ * place(images, el, scale) 可自訂怎麼貼上成品；height(el) 可自訂圖版本身的高度（摺冊用）
  */
-export function usePlate(canvas, spec, { print = () => false, speed = 230 } = {}) {
+export function usePlate(
+  canvas,
+  spec,
+  { print = () => false, speed = 230, place = paste, height = (el) => el.clientHeight } = {},
+) {
   let sheet, near, seen, resize
   let isNear = false
   let isSeen = false
@@ -20,7 +31,7 @@ export function usePlate(canvas, spec, { print = () => false, speed = 230 } = {}
     const el = canvas.value
     if (!el || !isNear) return
     const mine = ++turn
-    const [w, h, scale] = [el.clientWidth, el.clientHeight, pixelRatio()]
+    const [w, h, scale] = [el.clientWidth, height(el), pixelRatio()]
     if (!w || !h) return
     width = w
     const job = spec()
@@ -28,9 +39,7 @@ export function usePlate(canvas, spec, { print = () => false, speed = 230 } = {}
     if (mine !== turn || !canvas.value) return
     sheet?.stop()
     if (!animated) {
-      el.width = images[0].width
-      el.height = images[0].height
-      el.getContext('2d').drawImage(images[0], 0, 0)
+      place(images[0], el, scale)
     } else {
       sheet ??= new Sheet(el)
       sheet.load({ plates: images, scale, inks: INKS[job.bean?.flavor] ?? INKS.base })

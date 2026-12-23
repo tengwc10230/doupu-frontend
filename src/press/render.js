@@ -1,9 +1,10 @@
-import { drawBean, drawKey, drawThumb } from './plates.js'
+import { drawBean, drawHero, drawKey, drawThumb } from './plates.js'
 import { composite } from './sheet.js'
 
 const DRAW = {
   bean: (j) => drawBean(j.bean, j.w, j.h, j.scale),
   thumb: (j) => drawThumb(j.bean, j.w, j.h, j.scale),
+  hero: (j) => drawHero(j.w, j.h, j.scale),
   key: (j) => drawKey(j.kind, j.value, j.w, j.h, j.scale),
 }
 

@@ -96,15 +96,9 @@ export class Press {
   ink(path, v = 1) {
     this.fill(path, [null, null, null, v])
   }
-  text(str, x, y, size, tones) {
-    tones.forEach((t, i) => {
-      const c = this.plates[i]
-      c.fillStyle = this.tone(i, t)
-      c.font = `900 ${size}px "Noto Serif TC"`
-      c.textAlign = 'center'
-      c.textBaseline = 'middle'
-      c.fillText(str, x, y)
-    })
+  /** 整塊版都不上墨，露出紙色 */
+  knock(path) {
+    this.fill(path, [0, 0, 0, 0])
   }
   finish() {
     this.plates.forEach((c, i) => {

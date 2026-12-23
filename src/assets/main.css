@@ -55,6 +55,11 @@
     font-family: var(--font-display);
     font-weight: 900;
   }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
   p {
     text-wrap: pretty;
   }
