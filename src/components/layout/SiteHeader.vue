@@ -15,7 +15,10 @@ const loginLink = () => ({
 
 <template>
   <header>
-    <nav aria-label="主選單" class="flex h-14 items-center gap-4 px-gutter md:h-15 md:gap-9">
+    <nav
+      aria-label="主選單"
+      class="flex h-14 items-center gap-4 px-gutter max-[359px]:gap-2.5 md:h-15 md:gap-9"
+    >
       <RouterLink to="/" class="font-display text-[26px] leading-none font-black" aria-label="豆譜首頁"
         >豆譜</RouterLink
       >
@@ -40,7 +43,7 @@ const loginLink = () => ({
 
 @layer components {
   a {
-    @apply inline-flex min-h-11 items-center whitespace-nowrap;
+    @apply inline-flex min-h-11 shrink-0 items-center whitespace-nowrap;
   }
   /* 購物車只有字畫底線，數量不畫 */
   .item:not(.cart),
@@ -54,7 +57,7 @@ const loginLink = () => ({
     @apply underline;
   }
   .count {
-    @apply ml-2 min-w-6.5 px-1.5 text-center text-[17px] leading-6.5;
+    @apply ml-2 min-w-6.5 px-1.5 max-[359px]:ml-1 text-center text-[17px] leading-6.5;
     animation: stamp 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
   }
   @keyframes stamp {

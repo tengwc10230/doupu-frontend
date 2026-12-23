@@ -21,13 +21,17 @@ const onFocusOut = (e) => menu.value?.contains(e.relatedTarget) || close() // �
 </script>
 
 <template>
-  <details ref="menu" class="relative" @keydown.esc="onEscape" @focusout="onFocusOut">
+  <!-- 名字放不下就縮短；不到 360 寬連兩個字都放不下，改寫「帳號」 -->
+  <details ref="menu" class="relative min-w-0" @keydown.esc="onEscape" @focusout="onFocusOut">
     <summary
-      class="flex min-h-11 list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden"
+      class="flex min-h-11 list-none items-center gap-1.5 whitespace-nowrap max-[359px]:gap-1 [&::-webkit-details-marker]:hidden"
       aria-label="我的帳號"
     >
-      <span class="max-w-[7em] truncate max-md:max-w-[4em]">{{ auth.user.name }}</span>
-      <svg viewBox="0 0 10 6" class="w-2.5" aria-hidden="true">
+      <span class="max-w-[7em] min-w-0 truncate max-md:max-w-[4em] max-[359px]:hidden">{{
+        auth.user.name
+      }}</span>
+      <span class="min-[360px]:hidden">帳號</span>
+      <svg viewBox="0 0 10 6" class="w-2.5 shrink-0" aria-hidden="true">
         <path d="M0 0h10L5 6z" fill="currentColor" />
       </svg>
     </summary>
