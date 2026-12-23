@@ -18,7 +18,7 @@ const soldOut = computed(() => !inStock(props.bean))
       <span v-if="soldOut" class="stamp">售完</span>
     </div>
     <div class="caption">
-      <h3 class="leading-tight">
+      <h3 class="bean-name leading-tight">
         <RouterLink
           :to="`/beans/${bean.id}`"
           class="after:absolute after:inset-0"

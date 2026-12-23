@@ -12,7 +12,7 @@ defineEmits(['added'])
   <article class="bg-paper p-3.5 pb-5">
     <BeanPlate :bean="bean" :ratio="ratio" print />
     <div class="px-1.5 pt-3.5">
-      <h3 class="text-[clamp(22px,1.9vw,27px)] leading-snug">
+      <h3 class="bean-name text-[clamp(22px,1.9vw,27px)] leading-snug">
         {{ bean.country }} {{ bean.name }}｜{{ ROASTS[bean.roast].label }}
       </h3>
       <p class="mb-3">

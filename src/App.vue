@@ -50,18 +50,20 @@ watch(
   >
   <div class="flex min-h-svh flex-col">
     <SiteHeader />
-    <main id="main" ref="main" tabindex="-1" class="flex-1 outline-none">
+    <!-- 至少一個畫面高：頁面還在載入時，頁尾不會先露出來又被推走 -->
+    <main id="main" ref="main" tabindex="-1" class="min-h-[calc(100svh-60px)] flex-1 outline-none">
       <AdminNav v-if="route.meta.admin && gate === 'open'" />
       <!-- 換人登入時整頁重建，不留前一人的資料 -->
       <RouterView v-if="gate === 'open'" :key="route.meta.member ? auth.user?.id : 'public'" />
       <LoadingState v-else-if="gate === 'restoring'" label="正在確認登入狀態" />
       <ErrorState
         v-else-if="gate === 'offline'"
+        heading="h1"
         title="還不能確認你的登入狀態"
         message="連不上伺服器。你沒有被登出，連線恢復後按一下重試。"
         @retry="auth.restore()"
       />
-      <EmptyState v-else title="這一頁只有店主能看" message="你登入的帳號沒有管理權限。">
+      <EmptyState v-else heading="h1" title="這一頁只有店主能看" message="你登入的帳號沒有管理權限。">
         <RouterLink to="/" class="link">回首頁</RouterLink>
       </EmptyState>
     </main>

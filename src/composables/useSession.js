@@ -22,7 +22,9 @@ export function useSession() {
     } catch (e) {
       if (auth.status === 'guest') return false // 登入過期，由 addToCart 帶去登入
       const retry = e.isNetwork && { label: '再試一次', run: () => addNow({ variantId, quantity, label }) }
-      toast.error(`沒有放進購物車：${e.message}`, retry ? { action: retry } : {})
+      const had = cart.items.find((i) => i.variantId === variantId)?.quantity
+      const why = e.status === 409 && had ? `${e.message}（購物車裡已經有 ${had} 包）` : e.message
+      toast.error(`沒有放進購物車：${why}`, retry ? { action: retry } : {})
       return false
     }
   }

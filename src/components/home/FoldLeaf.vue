@@ -51,7 +51,7 @@ usePlate(canvas, () => ({ type: 'bean', bean: plateFields(props.bean) }), {
   <li class="leaf" :class="down ? 'down' : 'up'" :style="{ '--slope': SLOPE }">
     <canvas ref="canvas" aria-hidden="true" />
     <div class="caption">
-      <h3 class="text-[22px] leading-snug">
+      <h3 class="bean-name text-[22px] leading-snug">
         <!-- 拖曳摺冊時，瀏覽器不要把連結當成可拖的東西 -->
         <RouterLink
           :to="`/beans/${bean.id}`"

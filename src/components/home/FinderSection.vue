@@ -92,14 +92,14 @@ function choose(bean) {
                     @click="choose(b)"
                   >
                     <span class="block text-[14px] md:text-[15px]">{{ b.country }}</span>
-                    <strong>{{ b.name }}</strong>
+                    <strong class="bean-name">{{ b.name }}</strong>
                   </button>
                   <RouterLink
                     :to="{ path: '/beans', query: { roast: r.value, flavor: f.value } }"
                     class="more"
                     :aria-label="`${r.label}、${f.label}，看全部 ${cell(r, f).length} 支`"
                   >
-                    <span class="mr-1 max-md:sr-only">全部</span>{{ cell(r, f).length }} 支
+                    <span class="max-md:sr-only">全部&nbsp;</span>{{ cell(r, f).length }} 支
                   </RouterLink>
                 </div>
                 <span v-else-if="status === 'ready'" class="sr-only">目前沒有</span>

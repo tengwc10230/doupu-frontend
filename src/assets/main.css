@@ -103,10 +103,19 @@
   max-width: calc(var(--container-page) + 2 * var(--spacing-gutter));
   margin-inline: auto;
   padding-inline: var(--spacing-gutter);
+  /* 頁面裡的錯誤或空白畫面不再縮一次 */
+  .page & {
+    padding-inline: 0;
+  }
 }
 /* 首頁和重要時刻用的大標 */
 @utility headline {
   font: 900 clamp(36px, 5.4vw, 76px) / 1.14 var(--font-display);
+}
+/* 豆名：只在空格處換行，不把「聖塔安娜」拆成兩半；太長才硬拆 */
+@utility bean-name {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 /* 看起來是字、點得到的連結 */
 @utility link {

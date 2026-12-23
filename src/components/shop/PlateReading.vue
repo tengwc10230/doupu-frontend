@@ -1,0 +1,69 @@
+<script setup>
+import { computed } from 'vue'
+import PlateKey from '@/components/bean/PlateKey.vue'
+import { FLAVORS, PROCESSES, ROASTS } from '@/lib/labels'
+
+/** 這張圖版怎麼讀：把四層拆開，各說一件事 */
+const props = defineProps({ bean: { type: Object, required: true } })
+const layers = computed(() => {
+  const { country, roast, process, flavor } = props.bean
+  return [
+    { kind: 'origin', value: country, name: '山', title: country, say: '產地。每個國家有自己的山形。' },
+    {
+      kind: 'roast',
+      value: roast,
+      name: '天色',
+      title: ROASTS[roast].label,
+      say: `烘焙度。${ROASTS[roast].say}。`,
+    },
+    {
+      kind: 'process',
+      value: process,
+      name: '刻線',
+      title: PROCESSES[process].label,
+      say: `處理法。${PROCESSES[process].say}。`,
+    },
+    {
+      kind: 'flavor',
+      value: flavor,
+      name: '枝頭',
+      title: FLAVORS[flavor].label,
+      say: `風味。${FLAVORS[flavor].say}。`,
+    },
+  ]
+})
+</script>
+
+<template>
+  <section aria-labelledby="reading-title">
+    <h2 id="reading-title" class="text-[clamp(26px,3vw,40px)] leading-tight">這張圖版怎麼讀</h2>
+    <dl class="mt-5 grid grid-cols-2 border-t-4 border-b border-mo md:mt-7 lg:grid-cols-4">
+      <div v-for="l in layers" :key="l.kind" class="layer">
+        <PlateKey :kind="l.kind" :value="l.value" ratio="3 / 2" />
+        <dt class="mt-3 text-[16px]">{{ l.name }}</dt>
+        <dd>
+          <strong class="block text-[clamp(21px,2vw,28px)] leading-snug">{{ l.title }}</strong>
+          <span class="mt-1 block text-[16px] leading-relaxed md:text-[17px]">{{ l.say }}</span>
+        </dd>
+      </div>
+    </dl>
+  </section>
+</template>
+
+<style scoped>
+@reference '@/assets/main.css';
+@layer components {
+  .layer {
+    @apply border-mo p-2 pb-5 md:p-3 md:pb-7;
+  }
+  .layer:nth-child(even) {
+    @apply border-l;
+  }
+  .layer:nth-child(n + 3) {
+    @apply border-t lg:border-t-0;
+  }
+  .layer:nth-child(3) {
+    @apply lg:border-l;
+  }
+}
+</style>

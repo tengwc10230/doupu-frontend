@@ -55,7 +55,7 @@ const same = computed(() => {
       <BeanPlate :bean="near" decorative />
       <span>
         <span class="block">最接近、現在有貨的是</span>
-        <strong class="mt-1 block text-[clamp(22px,2.2vw,32px)] leading-tight group-hover:underline"
+        <strong class="bean-name mt-1 block text-[clamp(22px,2.2vw,32px)] leading-tight group-hover:underline"
           >{{ near.country }} {{ near.name }}</strong
         >
         <span class="mt-2 block">{{ ROASTS[near.roast].label }}，{{ FLAVORS[near.flavor].label }}</span>

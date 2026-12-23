@@ -82,7 +82,7 @@ onBeforeUnmount(() => observer?.disconnect())
     <header class="page flex flex-wrap items-end gap-x-10 gap-y-4">
       <h2 id="new-title" class="headline">最新上架</h2>
       <p class="max-w-[24em]">這是一本摺冊，山連著山。由右往左翻，第一摺最新。</p>
-      <div class="flex gap-2.5 md:ml-auto">
+      <div v-if="status !== 'error'" class="flex gap-2.5 md:ml-auto">
         <button type="button" class="turn" :disabled="atEnd" @click="turn(1)">往左翻</button>
         <button type="button" class="turn" :disabled="atStart" @click="turn(-1)">翻回來</button>
       </div>
@@ -97,7 +97,9 @@ onBeforeUnmount(() => observer?.disconnect())
       class="fold"
       :class="{ dragging }"
       tabindex="0"
-      aria-label="最新上架的六支豆子，可以左右捲動"
+      aria-label="最新上架的六支豆子，可以用左右方向鍵翻"
+      @keydown.left.prevent="turn(1)"
+      @keydown.right.prevent="turn(-1)"
       @scroll.passive="measure"
       @pointerdown="onDown"
       @pointermove="onMove"

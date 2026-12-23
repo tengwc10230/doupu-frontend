@@ -41,7 +41,7 @@ const summary = computed(() => {
 <template>
   <div class="page pb-20 md:pb-28">
     <header
-      class="grid items-end gap-x-10 gap-y-4 pt-8 pb-6 md:grid-cols-[1fr_minmax(18rem,26rem)] md:pt-14 md:pb-9"
+      class="grid grid-cols-[minmax(0,1fr)] items-end gap-x-10 gap-y-4 pt-8 pb-6 md:grid-cols-[1fr_minmax(18rem,26rem)] md:pt-14 md:pb-9"
     >
       <h1 class="headline">全部豆子</h1>
       <SearchBox v-model="q" />
@@ -54,11 +54,21 @@ const summary = computed(() => {
         {{ summary }}
         <button v-if="active" type="button" class="link ml-3 min-h-11" @click="clear">清除條件</button>
       </p>
-      <label class="flex items-center gap-2">
+      <label class="relative">
         <span class="sr-only">排序</span>
-        <select v-model="sort" class="min-h-11 cursor-pointer border-b border-mo bg-transparent pr-1">
+        <select
+          v-model="sort"
+          class="min-h-11 cursor-pointer appearance-none border-b border-mo bg-transparent pr-6 pl-1"
+        >
           <option v-for="s in SORTS" :key="s.value" :value="s.value">{{ s.label }}</option>
         </select>
+        <svg
+          viewBox="0 0 10 6"
+          class="pointer-events-none absolute top-1/2 right-1 w-2.5 -translate-y-1/2"
+          aria-hidden="true"
+        >
+          <path d="M0 0h10L5 6z" fill="currentColor" />
+        </svg>
       </label>
       <div role="group" aria-label="顯示方式" class="flex border border-mo">
         <button
@@ -85,8 +95,9 @@ const summary = computed(() => {
       :loading="loading"
       @retry="reload"
     />
-    <NoResult v-else-if="info && !beans.length && !loading" :filters="filters" @clear="clear" />
+    <NoResult v-else-if="info?.total === 0 && !loading" :filters="filters" @clear="clear" />
     <template v-else>
+      <h2 class="sr-only">豆子清單</h2>
       <BeanTable
         v-if="filters.view === 'table' && beans.length"
         :beans="beans"
