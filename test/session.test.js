@@ -182,6 +182,26 @@ describe('進入限制', () => {
     expect(router.currentRoute.value).toMatchObject({ name: 'login', query: { redirect: '/slow' } })
   })
 
+  it('身分比登入頁先準備好：換完頁一樣帶走，不停在表單', async () => {
+    const page = deferred()
+    const router = await visit('/nope', {
+      prepare: (r) => {
+        useAuthStore().followOtherTabs()
+        r.addRoute({ path: '/slow', component: () => page.promise, meta: { guest: true } })
+      },
+    })
+    const moving = router.push('/slow?redirect=/orders/9')
+    await settle()
+    localStorage.setItem('doupu.token', 'T1')
+    window.dispatchEvent(new StorageEvent('storage', { key: 'doupu.token' }))
+    await settle()
+    expect(useAuthStore().status).toBe('member')
+    page.resolve({ render: () => null })
+    await moving
+    await settle()
+    expect(router.currentRoute.value.path).toBe('/orders/9')
+  })
+
   it('停在登入頁時別的分頁登入了：放進記住的豆子並離開', async () => {
     sessionStorage.setItem('doupu.pending', JSON.stringify({ ...bean, savedAt: Date.now() }))
     const router = await visit('/login?redirect=/nope', {

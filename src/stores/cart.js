@@ -112,36 +112,58 @@ export const useCartStore = defineStore('cart', () => {
     return refreshing
   }
 
-  /** 送出操作；失敗就重讀，再把原本的錯誤交給畫面 */
-  async function mutate(send) {
+  const quantityOf = (match) => server.value.items.find(match)?.quantity ?? 0
+
+  /**
+   * 送出操作；失敗就重讀，再把原本的錯誤交給畫面。
+   * 沒收到回應或回應壞掉時，後端可能其實做完了：重讀後用 done 核對，做完了就當作成功；
+   * 沒辦法核對就標上 e.unsure，畫面不能說成「沒有做」。done 回傳 null 代表看不出來。
+   */
+  async function mutate(send, done) {
     try {
       await enqueue(send)
-      local.write(CART_CHANGED, Date.now())
     } catch (e) {
-      // reread：手上的購物車是不是失敗之後才讀的，可以用來判斷剛才到底有沒有成功
-      if (auth.token)
-        e.reread = await enqueue(() => api.get('/cart')).then(
-          () => true,
-          () => false,
-        )
-      throw e
+      const owner = auth.token
+      if (!owner) throw e
+      const reread = await enqueue(() => api.get('/cart')).then(
+        () => auth.token === owner,
+        () => false,
+      )
+      const lost = e.isNetwork || e.status >= 500 || e.status < 300
+      const finished = lost && reread ? done() : null
+      e.unsure = lost && finished === null
+      if (!finished) throw e
     }
+    local.write(CART_CHANGED, Date.now())
   }
 
   /** 加入一包。失敗會丟 ApiError，message 可以直接顯示。 */
-  const add = (variantId, quantity) => mutate(() => api.post('/cart/items', { variantId, quantity }))
+  function add(variantId, quantity) {
+    const now = () => quantityOf((i) => i.variantId === variantId)
+    let before = null
+    return mutate(
+      () => {
+        if (status.value === 'ready') before = now()
+        return api.post('/cart/items', { variantId, quantity })
+      },
+      () => (before === null ? null : now() >= before + quantity),
+    )
+  }
 
   function setQuantity(id, quantity) {
     wanted.set(id, quantity)
     if (scheduled.has(id)) return scheduled.get(id)
     let sent
-    const job = mutate(() => {
-      scheduled.delete(id)
-      sent = wanted.get(id)
-      if (outdated.delete(id))
-        throw new ApiError(409, { code: 'CHANGED_ELSEWHERE', message: '數量剛才在別的地方改過' })
-      return api.patch(`/cart/items/${id}`, { quantity: sent })
-    }).finally(() => {
+    const job = mutate(
+      () => {
+        scheduled.delete(id)
+        sent = wanted.get(id)
+        if (outdated.delete(id))
+          throw new ApiError(409, { code: 'CHANGED_ELSEWHERE', message: '數量剛才在別的地方改過' })
+        return api.patch(`/cart/items/${id}`, { quantity: sent })
+      },
+      () => quantityOf((i) => i.id === id) === sent,
+    ).finally(() => {
       // 等待期間又改過的話，留給下一個請求
       if (wanted.get(id) === sent) wanted.delete(id)
     })
@@ -153,7 +175,10 @@ export const useCartStore = defineStore('cart', () => {
     if (removing.has(id)) return
     removing.add(id)
     try {
-      await mutate(() => api.delete(`/cart/items/${id}`))
+      await mutate(
+        () => api.delete(`/cart/items/${id}`),
+        () => !quantityOf((i) => i.id === id),
+      )
     } finally {
       removing.delete(id)
     }

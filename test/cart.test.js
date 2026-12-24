@@ -82,6 +82,43 @@ describe('購物車', () => {
     expect(cart.items.map((i) => i.id)).toEqual([2])
   })
 
+  describe('回應掉了', () => {
+    const down = () => Promise.reject(new TypeError())
+    const act = {
+      移除: ['DELETE /cart/items/1', () => cart.remove(1), [[2, 1]]],
+      改數量: [
+        'PATCH /cart/items/1',
+        () => cart.setQuantity(1, 9),
+        [
+          [1, 9],
+          [2, 1],
+        ],
+      ],
+      加入: [
+        'POST /cart/items',
+        () => cart.add(10, 3),
+        [
+          [1, 5],
+          [2, 1],
+        ],
+      ],
+    }
+    it.each(Object.keys(act))('%s：重讀發現後端其實做完了，就當作成功', async (name) => {
+      const [route, run, after] = act[name]
+      server.routes[route] = down
+      server.routes['GET /cart'] = () => json(200, cartOf(...after))
+      await run()
+      expect(cart.items.map((i) => [i.id, i.quantity])).toEqual(after)
+    })
+    it.each(Object.keys(act))('%s：重讀後確定沒做，照實失敗；讀不到才說不確定', async (name) => {
+      const [route, run] = act[name]
+      server.routes[route] = down
+      await expect(run()).rejects.toMatchObject({ unsure: false })
+      server.routes['GET /cart'] = down
+      await expect(run()).rejects.toMatchObject({ unsure: true })
+    })
+  })
+
   it('有品項不能買時不能結帳，總額也不算它', async () => {
     server.routes['GET /cart'] = () => json(200, cartOf([1, 2, { available: false }], [2, 1]))
     await cart.load()

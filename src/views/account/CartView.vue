@@ -82,6 +82,7 @@ async function setQuantity(item, quantity) {
   } catch (e) {
     if (vanished(e, item)) return
     const now = cart.items.find((i) => i.id === item.id)?.quantity
+    if (e.unsure) return explain(item, `${e.message}不確定數量改了沒有，連線恢復後請重新整理看看。`)
     if (now && e.code === 'CHANGED_ELSEWHERE')
       return explain(item, `${e.message}，現在是 ${now} 包。還要改的話，請再按一次。`)
     explain(
@@ -104,7 +105,7 @@ async function remove(item) {
     toast.show(`已移除 ${label(item)}。`, { action: { label: '放回去', run: () => putBack(item) } })
   } catch (e) {
     if (vanished(e, item)) return
-    explain(item, `沒有移除：${e.message}`)
+    explain(item, `${e.unsure ? '不確定移除了沒有' : '沒有移除'}：${e.message}`)
   } finally {
     removing.delete(item.variantId)
   }
@@ -114,7 +115,7 @@ async function putBack(item) {
   try {
     await cart.add(item.variantId, item.quantity)
   } catch (e) {
-    if (auth.isLoggedIn) toast.error(`沒有放回去：${e.message}`)
+    if (auth.isLoggedIn) toast.error(`${e.unsure ? '不確定放回去了沒有' : '沒有放回去'}：${e.message}`)
   }
 }
 </script>

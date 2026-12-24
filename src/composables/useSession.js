@@ -5,6 +5,8 @@ import { usePendingStore } from '@/stores/pending'
 import { useToastStore } from '@/stores/toast'
 import { safePath } from '@/lib/safePath'
 
+let leaving = null // 正在離開登入頁
+
 /** 登入、註冊、登出，以及它們之後該發生的事。頁面只要處理表單和錯誤。 */
 export function useSession() {
   const route = useRoute()
@@ -15,28 +17,20 @@ export function useSession() {
   const toast = useToastStore()
 
   async function addNow({ variantId, quantity, label }) {
-    const inCart = () => cart.items.find((i) => i.variantId === variantId)?.quantity ?? 0
-    const added = () => {
-      toast.success(`${label}，已放進購物車。`, { action: { label: '看購物車', to: '/cart' } })
-      return true
-    }
-    const before = cart.status === 'ready' ? inCart() : null
     try {
       await cart.add(variantId, quantity)
-      return added()
+      toast.success(`${label}，已放進購物車。`, { action: { label: '看購物車', to: '/cart' } })
+      return true
     } catch (e) {
       if (auth.status === 'guest') return false // 登入過期，由 addToCart 帶去登入
-      const had = inCart()
-      // 沒收到回應或回應壞掉，後端可能其實做完了。加入是累加，看清楚再說，不能直接請人重試
-      if (e.isNetwork || e.status >= 500 || e.status < 300) {
-        if (e.reread && before !== null && had >= before + quantity) return added()
-        if (!e.reread || before === null) {
-          toast.error(`${label}，不確定有沒有放進去：${e.message}請先看購物車。`, {
-            action: { label: '看購物車', to: '/cart' },
-          })
-          return false
-        }
+      // 加入是累加，不確定有沒有成功時不能直接請人重試
+      if (e.unsure) {
+        toast.error(`${label}，不確定有沒有放進去：${e.message}請先看購物車。`, {
+          action: { label: '看購物車', to: '/cart' },
+        })
+        return false
       }
+      const had = cart.items.find((i) => i.variantId === variantId)?.quantity
       const retry = e.isNetwork && { label: '再試一次', run: () => addNow({ variantId, quantity, label }) }
       const why = e.status === 409 && had ? `${e.message}（購物車裡已經有 ${had} 包）` : e.message
       toast.error(`沒有放進購物車：${why}`, retry ? { action: retry } : {})
@@ -60,7 +54,11 @@ export function useSession() {
     return false
   }
 
-  async function afterLogin() {
+  /** 自己送出表單和 App 發現「已登入還停在登入頁」都會叫它，同時叫只做一次 */
+  function afterLogin() {
+    return (leaving ??= leave().finally(() => (leaving = null)))
+  }
+  async function leave() {
     const saved = pending.take()
     if (saved) await addNow(saved)
     const home = auth.isAdmin ? '/admin/products' : '/'

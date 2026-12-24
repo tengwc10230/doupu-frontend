@@ -41,11 +41,13 @@ watch(
   () => auth.status,
   (status, before) => {
     if (status === 'guest' && before !== 'guest' && auth.expired) toast.show('登入已過期，請重新登入。')
-    // 在登入頁時別的分頁登入了（自己填表單登入是從 guest 直接變 member，由 useSession 帶走）
-    if (status === 'member' && before === 'restoring' && route.meta.guest) afterLogin()
   },
 )
-// 看的是「訪客停在會員頁」這個結果，不是變化的那一刻：換頁途中過期，換完頁也要帶走
+// 下面兩個看的是「人停在不該停的頁」這個結果，不是變化的那一刻：換頁途中才變的，換完頁也要帶走
+watch(
+  () => Boolean(route.meta.guest) && auth.isLoggedIn,
+  (done) => done && afterLogin(),
+)
 watch(
   () => Boolean(route.meta.member) && auth.status === 'guest',
   (stranded) => {
