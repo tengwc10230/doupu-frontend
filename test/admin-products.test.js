@@ -84,6 +84,17 @@ describe('商品列表', () => {
     expect(text()).not.toContain('涅里｜')
   })
 
+  it('確認視窗開著時離開這一頁：視窗收起來，不會在別頁按到刪除', async () => {
+    const router = await open('/admin/products')
+    await press('刪除')
+    const dialog = document.querySelector('dialog[aria-labelledby=confirm-title]')
+    expect(dialog.open).toBe(true)
+    await router.push('/nope')
+    await settle()
+    expect(dialog.open).toBe(false)
+    expect(server.count('DELETE /admin/products/7')).toBe(0)
+  })
+
   it('搜尋和狀態寫在網址裡', async () => {
     server.routes['GET /admin/products?q=%E8%82%AF%E4%BA%9E&active=false&page=1&pageSize=12'] = () =>
       json(200, pageOf())

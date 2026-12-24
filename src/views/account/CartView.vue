@@ -91,11 +91,15 @@ async function setQuantity(item, quantity) {
   }
 }
 
+// 移除後下一樣會補到同一個位置，連點的第二下不能算數
+let removedAt = -Infinity
 async function remove(item) {
+  if (performance.now() - removedAt < 600) return
   delete errors[item.id]
   removing.add(item.variantId)
   try {
     await cart.remove(item.id)
+    removedAt = performance.now()
     list.value?.focus()
     toast.show(`已移除 ${label(item)}。`, { action: { label: '放回去', run: () => putBack(item) } })
   } catch (e) {
@@ -165,7 +169,7 @@ async function putBack(item) {
             :key="item.id"
             class="flex justify-between gap-4 py-1.5 leading-snug"
           >
-            <dt>
+            <dt class="min-w-0 [overflow-wrap:anywhere]">
               <BeanTitle :name="item.product.name" :roast="item.product.roast" />，{{
                 WEIGHTS[item.weight].label
               }}

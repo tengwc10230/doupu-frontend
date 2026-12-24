@@ -1,5 +1,6 @@
 <script setup>
 import { nextTick, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { pendingConfirm } from '@/composables/useConfirm'
 import AppButton from './AppButton.vue'
 
@@ -15,6 +16,12 @@ function answer(value) {
   pendingConfirm.value = null
   dialog.value.close()
 }
+// 問的是上一頁的事，換頁後就當作取消，不能在別頁按到「刪除」
+const route = useRoute()
+watch(
+  () => route.path,
+  () => pendingConfirm.value && answer(false),
+)
 </script>
 
 <template>

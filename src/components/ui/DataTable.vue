@@ -58,6 +58,9 @@ defineProps({
   table {
     @apply w-full border-collapse border-y-4 border-mo;
   }
+  .wide {
+    overflow-wrap: anywhere;
+  }
   @media (width >= 48rem) {
     th {
       @apply border-b border-mo px-3 py-2 text-left font-display font-black whitespace-nowrap;

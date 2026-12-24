@@ -30,7 +30,7 @@ const { data, error, loading, filters, load, setQuery, patchItem } = usePagedLis
 )
 
 const columns = [
-  { key: 'title', label: '豆子', wide: true, class: 'md:min-w-60' },
+  { key: 'title', label: '豆子', wide: true, class: 'md:min-w-44 lg:min-w-60' },
   { key: 'taste', label: '風味、處理法', class: 'max-lg:hidden!' },
   { key: 'half_pound', label: WEIGHTS.half_pound.label, align: 'right' },
   { key: 'one_pound', label: WEIGHTS.one_pound.label, align: 'right' },

@@ -33,7 +33,7 @@ const near = computed(() => (bean.value ? similar(beans.value, bean.value) : [])
 <template>
   <article v-if="bean" class="page pt-3 pb-20 md:pt-6 md:pb-28">
     <div
-      class="grid items-start gap-x-[clamp(28px,5vw,88px)] gap-y-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+      class="grid grid-cols-[minmax(0,1fr)] items-start gap-x-[clamp(28px,5vw,88px)] gap-y-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
     >
       <!-- 換豆子時整張重來，才會重新套印 -->
       <BeanPlate :key="bean.id" :bean="bean" ratio="var(--plate)" print class="plate" />
@@ -157,7 +157,7 @@ const near = computed(() => (bean.value ? similar(beans.value, bean.value) : [])
     @apply mt-7 border-t border-mo;
   }
   .facts div {
-    @apply grid grid-cols-[6rem_1fr] border-b border-mo/35 py-2;
+    @apply grid grid-cols-[6rem_minmax(0,1fr)] border-b border-mo/35 py-2;
   }
   .facts dt {
     @apply text-mo-soft;

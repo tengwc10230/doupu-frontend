@@ -100,7 +100,7 @@ const problem = computed(() => {
     @apply min-w-0 self-start;
   }
   .row {
-    @apply col-span-2 flex items-center gap-x-4;
+    @apply col-span-2 flex flex-wrap items-center gap-x-4;
   }
   .sum {
     @apply flex-1 text-right font-display text-[1.15em] font-black whitespace-nowrap tabular-nums;

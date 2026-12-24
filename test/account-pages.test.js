@@ -60,6 +60,19 @@ describe('登入頁', () => {
     expect(router.currentRoute.value.path).toBe('/cart')
   })
 
+  it('等待時已經離開：登入照樣成功，但不把人拉走', async () => {
+    const answer = deferred()
+    server.routes['POST /auth/login'] = () => answer.promise
+    const router = await visit('/login?redirect=/cart')
+    await fill(good)
+    await submit()
+    await router.push('/nope')
+    answer.resolve(json(200, { token: 'T1', user: member }))
+    await settle()
+    expect(router.currentRoute.value.path).toBe('/nope')
+    expect(localStorage.getItem('doupu.token')).toBe('T1')
+  })
+
   it('說出登入後會放進購物車的那一包，換到註冊頁也不會忘記原頁', async () => {
     sessionStorage.setItem(
       'doupu.pending',
@@ -205,6 +218,20 @@ describe('購物車頁', () => {
     window.dispatchEvent(new Event('focus'))
     await settle()
     expect(document.body.textContent).toContain('價格從 100 元變成 120 元')
+  })
+
+  it('連點兩下移除：只移除一樣，不會誤刪補上來的下一樣', async () => {
+    const other = { ...bean, id: 4, name: '尼耶利' }
+    server.routes['GET /cart'] = () => json(200, cartOf(line(1, 2), line(2, 1, { product: other })))
+    server.routes['DELETE /cart/items/1'] = () => json(200, cartOf(line(2, 1, { product: other })))
+    server.routes['DELETE /cart/items/2'] = () => json(200, cartOf())
+    await visit('/cart', { token: 'T1' })
+    await press('移除 肯亞 涅里｜淺焙，半磅')
+    await press('移除 肯亞 尼耶利｜淺焙，半磅')
+    expect(server.count('DELETE /cart/items/2')).toBe(0)
+    await new Promise((r) => setTimeout(r, 650))
+    await press('移除 肯亞 尼耶利｜淺焙，半磅')
+    expect(server.count('DELETE /cart/items/2')).toBe(1)
   })
 
   it('移除後可以放回去', async () => {
