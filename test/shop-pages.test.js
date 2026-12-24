@@ -146,7 +146,7 @@ describe('分頁', () => {
     [1, 3, ['1', '2', '3']],
     [5, 9, ['1', '…', '4', '5', '6', '…', '9']],
   ])('第 %i 頁，共 %i 頁：手機也看得到頭尾', async (n, total, expected) => {
-    const { createApp } = await import('vue')
+    const { createApp, nextTick } = await import('vue')
     const { createRouter, createMemoryHistory } = await import('vue-router')
     const { default: PageNav } = await import('@/components/ui/PageNav.vue')
     const router = createRouter({
@@ -160,5 +160,10 @@ describe('分頁', () => {
     const cells = [...el.querySelectorAll('[data-pages] > *')]
     expect(cells.map((c) => c.textContent)).toEqual(expected)
     expect(cells.some((c) => c.className.includes('hidden'))).toBe(false)
+    // 只有目前這頁標成「目前」，上一頁、下一頁不算
+    await router.isReady()
+    await nextTick()
+    const current = [...el.querySelectorAll('[aria-current]')]
+    expect(current.map((c) => c.textContent)).toEqual([String(n)])
   })
 })

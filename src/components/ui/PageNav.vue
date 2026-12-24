@@ -25,10 +25,12 @@ const to = (p) => ({ query: { ...route.query, page: p > 1 ? p : undefined } })
     aria-label="分頁"
     class="flex flex-wrap items-stretch justify-center gap-y-2"
   >
+    <!-- RouterLink 不看 ?page=，會把上一頁、下一頁也標成目前頁，所以蓋掉 aria-current -->
     <component
       :is="pageInfo.page > 1 ? 'RouterLink' : 'span'"
       :to="to(pageInfo.page - 1)"
       :aria-disabled="pageInfo.page <= 1 || undefined"
+      :aria-current="undefined"
       class="cell"
       >上一頁</component
     >
@@ -55,6 +57,7 @@ const to = (p) => ({ query: { ...route.query, page: p > 1 ? p : undefined } })
       :is="pageInfo.page < pageInfo.totalPages ? 'RouterLink' : 'span'"
       :to="to(pageInfo.page + 1)"
       :aria-disabled="pageInfo.page >= pageInfo.totalPages || undefined"
+      :aria-current="undefined"
       class="cell"
       >下一頁</component
     >

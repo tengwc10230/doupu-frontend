@@ -168,3 +168,20 @@
     color-mix(in srgb, currentColor 24%, transparent) 7px 8px
   );
 }
+
+/* 高對比模式會拿掉底色，選到的格子改用系統的選取色 */
+@media (forced-colors: active) {
+  [aria-pressed='true'],
+  label:has(> input.sr-only:checked),
+  .current {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    &,
+    & * {
+      color: HighlightText !important;
+    }
+  }
+  input[type='checkbox']:not(.sr-only) {
+    appearance: auto;
+  }
+}
