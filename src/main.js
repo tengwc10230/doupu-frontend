@@ -17,4 +17,10 @@ useCartStore() // 開始跟著登入狀態讀取和清空
 auth.followOtherTabs()
 auth.restore()
 
-app.use(createAppRouter(createWebHistory())).mount('#app')
+const router = createAppRouter(createWebHistory())
+app.use(router).mount('#app')
+// 第一頁打開之後，換頁遇到舊檔案由 recover.js 處理，public/stale.js 就不插手
+router.isReady().then(
+  () => (window.doupuOpen = true),
+  () => {},
+)

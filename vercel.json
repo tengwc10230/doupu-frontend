@@ -10,5 +10,9 @@
       ]
     }
   ],
-  "rewrites": [{ "source": "/((?!assets/).*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/assets/(.*)\\.js", "destination": "/stale.js" },
+    { "source": "/assets/(.*)\\.css", "destination": "/stale.css" },
+    { "source": "/((?!assets/).*)", "destination": "/index.html" }
+  ]
 }
