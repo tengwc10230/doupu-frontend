@@ -158,20 +158,6 @@ describe('首頁', () => {
     expect(router.currentRoute.value.path).toBe('/beans/1')
   })
 
-  it('選單寫「怎麼看圖」；凡例那一區有白話說明', async () => {
-    await visit('/')
-    const links = [...document.querySelectorAll('a[href="/#legend"]')]
-    expect(links.length).toBe(3) // 頁首、手機選單、頁尾
-    expect(links.map((a) => a.textContent.trim())).toEqual(['怎麼看圖', '怎麼看圖', '怎麼看圖'])
-    expect(document.querySelector('#legend').textContent).toContain('各代表一件事')
-  })
-
-  it('凡例的說明也不會斷在詞中間', async () => {
-    await visit('/')
-    const parts = (q) => [...document.querySelectorAll(q)].map((e) => e.textContent.trim())
-    expect(parts('#legend header p span').at(-1)).toBe('後面四樣各代表一件事。')
-  })
-
   it('開頭那句只在詞組之間換行', async () => {
     await visit('/')
     const parts = [...document.querySelectorAll('.strip p span')].map((s) => s.textContent.trim())

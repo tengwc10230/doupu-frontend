@@ -2,7 +2,7 @@
 import { useTemplateRef } from 'vue'
 import { usePlate } from '@/composables/usePlate'
 
-/** 凡例的小版，一次示範一層。kind: origin（value 是國名）｜roast｜process｜flavor */
+/** 圖說的小版，一次示範一層。kind: origin（value 是國名）｜roast｜process｜flavor */
 const props = defineProps({
   kind: { type: String, required: true },
   value: { type: String, required: true },

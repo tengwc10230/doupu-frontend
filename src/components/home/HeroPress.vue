@@ -1,21 +1,33 @@
 <script setup>
-import { onBeforeUnmount, onMounted, reactive, ref, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
+import BeanNotes from '@/components/bean/BeanNotes.vue'
+import { useCatalog } from '@/composables/useCatalog'
+import { pickNext } from '@/lib/beans'
+import { beanTitle } from '@/lib/labels'
 import { INKS } from '@/press/ink'
 import { order, pixelRatio } from '@/press/studio'
 import { claimFirst } from '@/press/once'
+import { Retitle } from '@/press/retitle'
 import { Sheet } from '@/press/sheet'
 
-/** 開場：朱砂、藤黃、花青、松煙依序印上（朱砂先，書名一開始就看得清楚），可以抽掉任一塊色版，也可以重印 */
+/** 開場：朱砂、藤黃、花青、松煙依序印上（朱砂先，書名一開始就看得清楚），可以抽掉任一塊色版。
+    按「抽」，大字慢慢變成隨機一支豆子的名字 */
 const PAD = 8 // 圖版四周留給沒套準的墨
 const PRINT = { pass: 1500, gap: 900, turns: [1, 0, 2, 3] } // 前一色走到六成，下一色進場，共 4.2 秒
+const MORPH = 1900
+const TITLE = '豆譜'
 const frame = useTemplateRef('frame')
 const canvas = useTemplateRef('canvas')
 const inks = reactive(
   ['藤黃', '朱砂', '花青', '松煙'].map((name, i) => ({ name, color: INKS.base[i], on: true })),
 )
 const ready = ref(false)
-let sheet, observer, timer
+const { beans } = useCatalog()
+const drawn = ref(null) // 抽到的豆子
+const busy = ref(false)
+const title = computed(() => drawn.value?.name ?? TITLE)
+let sheet, retitle, observer, timer
 let width = 0
 let alive = true
 
@@ -27,6 +39,13 @@ async function engrave() {
   if (!alive || width !== w) return false
   sheet.stop()
   sheet.load({ plates, scale, inks: INKS.base })
+  const bases = retitle.load({ w, h, scale })
+  // 改了視窗大小：重畫的版上是「豆譜」，換回抽到的名字
+  if (drawn.value) {
+    await bases
+    if (!alive || width !== w) return false
+    retitle.apply(drawn.value.name)
+  }
   return true
 }
 
@@ -34,14 +53,18 @@ function toggle(i) {
   inks[i].on = !inks[i].on
   sheet.toggle(i, inks[i].on)
 }
-function reprint() {
-  inks.forEach((ink) => (ink.on = true))
-  sheet.goal = [1, 1, 1, 1]
-  sheet.print(PRINT)
+async function draw() {
+  const bean = !busy.value && pickNext(beans.value, drawn.value)
+  if (!bean) return
+  busy.value = true
+  await retitle.morph(bean.name, MORPH)
+  drawn.value = bean // 大字變好才說是哪一支
+  busy.value = false
 }
 
 onMounted(async () => {
   sheet = new Sheet(canvas.value, PAD)
+  retitle = new Retitle(sheet, TITLE)
   // 這次造訪只演一次，從別頁回來直接看成品
   if (await engrave()) claimFirst('hero') ? sheet.print(PRINT) : sheet.settle()
   ready.value = true
@@ -70,33 +93,50 @@ onBeforeUnmount(() => {
       <canvas
         ref="canvas"
         role="img"
-        aria-label="四色套印的圖版：朱紅晨空下的火山與咖啡園，前景一枝結滿紅果的咖啡，天空中留白兩個大字「豆譜」"
+        :aria-label="`四色套印的圖版：朱紅晨空下的火山與咖啡園，前景一枝結滿紅果的咖啡，天空中留白大字「${title}」`"
       />
     </div>
     <div class="strip">
-      <p class="max-w-[25em] leading-relaxed">
-        <!-- 只在詞組之間換行 -->
-        <span class="inline-block md:block">一支豆子，一張圖版。</span
-        ><span
-          v-for="part in ['先看烘到幾分、', '喝起來像什麼，', '再決定今天沖哪一支。']"
-          :key="part"
-          class="inline-block"
-          >{{ part }}</span
+      <div class="words" aria-live="polite">
+        <p v-if="drawn" class="leading-relaxed">
+          抽到<b class="bean-name mx-1.5 text-[1.125em] leading-none">{{ beanTitle(drawn) }}</b
+          ><br />喝起來像<BeanNotes :notes="drawn.notes" end="。" />
+        </p>
+        <p v-else class="leading-relaxed">
+          <!-- 只在詞組之間換行 -->
+          <span class="inline-block md:block">一支豆子，一張圖版。</span
+          ><span
+            v-for="part in ['先看烘到幾分、', '喝起來像什麼，', '再決定今天沖哪一支。']"
+            :key="part"
+            class="inline-block"
+            >{{ part }}</span
+          >
+        </p>
+      </div>
+      <div class="acts">
+        <AppButton v-if="drawn" :to="`/beans/${drawn.id}`" class="max-md:flex-1">看這支豆子</AppButton>
+        <AppButton v-else to="/#find" class="max-md:flex-1">依口味找豆子</AppButton>
+        <button
+          type="button"
+          class="draw"
+          aria-label="抽一支豆子"
+          :aria-disabled="busy || !beans.length"
+          @click="draw"
         >
-      </p>
-      <AppButton to="/#find" class="max-md:w-full">依口味找豆子</AppButton>
+          抽
+        </button>
+      </div>
       <div class="inks" role="group" aria-label="抽換色版">
         <button
           v-for="(ink, i) in inks"
           :key="ink.name"
           type="button"
           :aria-pressed="ink.on"
-          :disabled="!ready"
+          :disabled="!ready || busy"
           @click="toggle(i)"
         >
           <i :style="{ '--ink': ink.color }" />{{ ink.name }}
         </button>
-        <button type="button" class="again" :disabled="!ready" @click="reprint">重印</button>
       </div>
     </div>
   </section>
@@ -132,8 +172,31 @@ onBeforeUnmount(() => {
   .inks [aria-pressed='false'] i {
     background: transparent;
   }
-  .inks .again {
-    @apply border-l border-mo pr-0 pl-3 underline underline-offset-[5px] hover:decoration-2 md:pl-4;
+  .acts {
+    @apply flex items-center gap-5 pr-1.5 md:gap-6;
+  }
+  .words {
+    @apply max-w-[25em] md:min-w-[19em];
+  }
+  /* 一方朱印：按下去像蓋章 */
+  .draw {
+    @apply grid size-13 shrink-0 place-items-center bg-zhu-field font-display text-[1.75rem] leading-none font-black text-white md:size-15 md:text-[2rem];
+    outline: 2px solid var(--color-zhu-field);
+    outline-offset: 3px;
+    transform: rotate(-3deg);
+    transition: transform 0.2s;
+  }
+  .draw:active,
+  .draw[aria-disabled='true'] {
+    transform: rotate(0) scale(0.92);
+  }
+  .draw:focus-visible {
+    outline: 3px solid var(--color-mo);
+  }
+  @media (hover: hover) {
+    .draw:hover:not([aria-disabled='true']) {
+      transform: rotate(2deg) scale(1.05);
+    }
   }
 }
 </style>

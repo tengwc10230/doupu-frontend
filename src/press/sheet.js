@@ -17,14 +17,14 @@ const ease = (t) => 1 - (1 - t) ** 3
 const inout = (t) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2)
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** 四塊版直接疊成一張成品，用在不需要動畫的地方 */
-export function composite(plates, scale, rest = 0.5) {
+/** 四塊版直接疊成一張成品，用在不需要動畫的地方。show 是哪幾色要印 */
+export function composite(plates, scale, rest = 0.5, show = [1, 1, 1, 1]) {
   const c = makeCanvas(plates[0].width, plates[0].height)
   const x = c.getContext('2d')
   x.fillStyle = PAPER
   x.fillRect(0, 0, c.width, c.height)
   x.globalCompositeOperation = 'multiply'
-  plates.forEach((p, i) => x.drawImage(p, REST[i][0] * rest * scale, REST[i][1] * rest * scale))
+  plates.forEach((p, i) => show[i] && x.drawImage(p, REST[i][0] * rest * scale, REST[i][1] * rest * scale))
   return c
 }
 

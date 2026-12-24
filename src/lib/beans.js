@@ -16,6 +16,13 @@ export function saving(bean) {
 export const firstPick = (beans, newest) =>
   beans.find((b) => inStock(b) && !newest.includes(b)) ?? beans.find(inStock) ?? beans[0] ?? null
 
+/** 「抽」：隨機一支有貨的，名字不和上一次一樣，也不能長到排不進首頁大圖 */
+export function pickNext(beans, last, random = Math.random) {
+  const fits = (b) => b.name.replace(/\s/g, '').length <= 10 && b.name.trim().split(/\s+/).length <= 3
+  const pool = beans.filter((b) => inStock(b) && fits(b) && b.name !== last?.name)
+  return pool[Math.floor(random() * pool.length)] ?? null
+}
+
 const roastGap = (a, b) => Math.abs(STEPS.indexOf(a) - STEPS.indexOf(b))
 
 /** 查無結果時的鄰近選項：有貨、風味優先對上，再來烘焙度最近。都沒貨就回 null。 */

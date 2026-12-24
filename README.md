@@ -66,7 +66,7 @@ npm run og             # 改了圖版畫法、上架或改了豆子後，重畫�
 | `src/composables/useSession.js` | 登入、註冊、登出、加入購物車的完整流程 |
 | `src/press` | 圖版引擎：四塊色版、山形、枝葉、套印動畫；在 Web Worker 裡畫 |
 | `src/components/ui` | 共用介面元件 |
-| `src/components/bean` | 圖版、縮圖、凡例小版 |
+| `src/components/bean` | 圖版、縮圖、圖說小版 |
 | `api`、`server` | 分享預覽和網站地圖，在 Vercel 的伺服器端跑 |
 | `src/views` | 頁面：`shop`、`account`、`admin` |
 

@@ -1,10 +1,10 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
-import NewestCard from './NewestCard.vue'
+import BeanCard from '@/components/bean/BeanCard.vue'
 import { useCatalog } from '@/composables/useCatalog'
 
-/** 最新六支，一支一張卡片。可以用滑鼠拖、觸控滑、方向鍵或按鈕。 */
+/** 最新六支，一支一張卡片，第一次看到時一張張翻開。可以用滑鼠拖、觸控滑、方向鍵或按鈕。 */
 const { newest, status, error, load } = useCatalog()
 const row = useTemplateRef('row')
 const atStart = ref(true)
@@ -113,7 +113,9 @@ onBeforeUnmount(() => observer?.disconnect())
       @pointercancel="onUp"
       @click.capture="onClick"
     >
-      <template v-if="newest.length"><NewestCard v-for="b in newest" :key="b.id" :bean="b" /></template>
+      <template v-if="newest.length"
+        ><li v-for="b in newest" :key="b.id" class="place"><BeanCard :bean="b" deal /></li
+      ></template>
       <template v-else><li v-for="i in 6" :key="i" class="blank" aria-hidden="true" /></template>
     </ul>
   </section>
@@ -144,6 +146,12 @@ onBeforeUnmount(() => observer?.disconnect())
   .row:focus-visible {
     outline-offset: -6px;
   }
+  .place {
+    @apply w-(--card) flex-none snap-start;
+    --near: #03121a99;
+    --far: #03121a80;
+    --focus: var(--color-huang);
+  }
   /* 拿起一張時，其他的退後 */
   @media (hover: hover) {
     .row:has(li:hover) > :deep(li:not(:hover)) {
@@ -158,7 +166,7 @@ onBeforeUnmount(() => observer?.disconnect())
   }
   .blank {
     /* 和印好的卡片同高：圖版比例加上說明文字，資料到了才不會把下面推開 */
-    @apply h-[calc((var(--card)-28px)*40/34+206px)] w-(--card) flex-none bg-paper/15;
+    @apply h-[calc((var(--card)-28px)*40/34+196px)] w-(--card) flex-none rounded-[16px] bg-paper/15;
   }
 }
 </style>

@@ -19,7 +19,6 @@ const { away, over } = useAwayBar(bar, () => !bar.value.querySelector('details[o
 const PLACES = [
   { to: '/beans', label: '找豆子' },
   { to: '/#new', label: '最新上架' },
-  { to: '/#legend', label: '怎麼看圖' },
 ]
 </script>
 

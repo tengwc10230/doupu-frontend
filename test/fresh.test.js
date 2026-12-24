@@ -43,7 +43,7 @@ describe('頁首', () => {
   it('手機選單裡有全部的去處', async () => {
     await visit('/beans')
     const links = [...header().querySelectorAll('details a')].map((a) => a.textContent.trim())
-    expect(links).toEqual(['找豆子', '最新上架', '怎麼看圖'])
+    expect(links).toEqual(['找豆子', '最新上架'])
   })
 
   it('往下捲收起來，往上捲就回來；在最上面一定看得到', async () => {

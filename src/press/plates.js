@@ -3,7 +3,7 @@ import { cloud, ridge, shrubs, sky, smoke, water } from './scenery.js'
 import { branch, cherry, flower, leaf } from './botany.js'
 import { pickMotifs } from './flavors.js'
 import { HANGING, drawMotif } from './motifs.js'
-import { TITLE } from './title.js'
+import { TITLE, layoutTitle, titleRegion } from './title.js'
 import { HERO_MOUNTAIN, mountainOf } from './origins.js'
 
 /* 圖版四層：山形＝產地、天色＝烘焙度、天空刻線＝處理法、枝頭＝風味。
@@ -534,7 +534,7 @@ export function drawThumb(bean, w, h, scale) {
   return P.finish()
 }
 
-export function drawHero(w, h, scale) {
+export function drawHero(w, h, scale, title = '豆譜') {
   const P = new Press(w, h, scale, INKS.base)
   const wide = w > h * 1.15
   // 直幅的枝葉不能長到蓋住書名
@@ -641,16 +641,18 @@ export function drawHero(w, h, scale) {
   })
 
   // 書名是挖空的紙：沒有上墨，靠四周的墨現形
-  const size = wide ? Math.min(h * 0.5, w * 0.27) : Math.min(w * 0.52, h * 0.34)
-  const tx = w * (wide ? 0.8 : 0.7)
-  const ty = h * (wide ? 0.275 : 0.2)
-  const place = (glyph, y) => {
-    const path = new Path2D()
-    path.addPath(new Path2D(TITLE[glyph]), { a: size / 1000, d: size / 1000, e: tx, f: y })
-    P.knock(path)
+  // title 是 'none' 不挖字、'all' 整塊挖空，兩份給「抽」換字用
+  if (title === 'all') {
+    const all = new Path2D()
+    all.rect(...titleRegion(w, h))
+    P.knock(all)
+  } else if (title !== 'none') {
+    for (const { ch, x, y, size } of layoutTitle(title, w, h)) {
+      const path = new Path2D()
+      path.addPath(new Path2D(TITLE[ch]), { a: size / 1000, d: size / 1000, e: x, f: y })
+      P.knock(path)
+    }
   }
-  place('豆', ty)
-  place('譜', ty + size * 0.97)
 
   const shared = {
     ripe: (q) => {
@@ -701,7 +703,7 @@ export function drawHero(w, h, scale) {
   return P.finish()
 }
 
-/** 凡例的小版：一次只示範一層 */
+/** 商品頁圖說的小版：一次只示範一層 */
 export function drawKey(kind, value, w, h, scale) {
   const P = new Press(w, h, scale, INKS.base)
   const u = h / 150
