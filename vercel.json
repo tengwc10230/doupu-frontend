@@ -13,6 +13,18 @@
   "rewrites": [
     { "source": "/assets/(.*)\\.js", "destination": "/stale.js" },
     { "source": "/assets/(.*)\\.css", "destination": "/stale.css" },
+    { "source": "/sitemap.xml", "destination": "/api/share?sitemap=1" },
+    {
+      "source": "/beans/:id(\\d+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*([Bb]ot/|facebookexternalhit|facebookcatalog|Facebot|meta-external|line-poker|Slackbot|TelegramBot|WhatsApp/|SkypeUriPreview|Mastodon/|kakaotalk-scrap).*"
+        }
+      ],
+      "destination": "/api/share?bean=:id"
+    },
     { "source": "/((?!assets/).*)", "destination": "/index.html" }
   ]
 }
