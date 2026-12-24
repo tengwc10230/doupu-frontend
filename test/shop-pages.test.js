@@ -92,7 +92,9 @@ it('加購通知的「｜淺焙」和前面的字包在一起，不會斷行', a
   await settle()
   const kept = document.querySelector('[popover] .whitespace-nowrap')
   expect(kept.textContent).toBe('水洗處理｜淺焙')
-  expect(document.querySelector('[popover] p + p').textContent).toBe('肯亞 涅里 水洗處理｜淺焙，半磅\u00a01\u00a0包')
+  expect(document.querySelector('[popover] p + p').textContent).toBe(
+    '肯亞 涅里 水洗處理｜淺焙，半磅\u00a01\u00a0包',
+  )
 })
 
 it('在商品頁時別的分頁改了購物車：頁首的包數跟著變', async () => {
