@@ -13,10 +13,17 @@ import { inStock } from '@/lib/beans'
  * 一支豆子的卡片：厚紙、圓角、白邊，框的顏色是風味。整張都能點。
  * 先看豆名和烘焙度，再看喝起來像什麼、多少錢，分類最淡。
  * deal：第一次看到時先蓋著，進到畫面才翻開（只用在首頁，列表要能馬上比較）
+ * held：由外面決定蓋著還是翻開（抽豆機用）
  */
-const props = defineProps({ bean: { type: Object, required: true }, deal: Boolean })
+const props = defineProps({
+  bean: { type: Object, required: true },
+  deal: Boolean,
+  held: { type: Boolean, default: undefined },
+})
 const slot = useTemplateRef('slot')
-const { down, tilt, level } = useCardTilt(slot, { deal: props.deal, key: `card-${props.bean.id}` })
+const { down: waiting, tilt, level } = useCardTilt(slot, { deal: props.deal, key: `card-${props.bean.id}` })
+const down = computed(() => props.held ?? waiting.value)
+const hasBack = computed(() => props.deal || props.held !== undefined)
 const soldOut = computed(() => !inStock(props.bean))
 </script>
 
@@ -25,7 +32,7 @@ const soldOut = computed(() => !inStock(props.bean))
   <article
     ref="slot"
     class="slot"
-    :class="[bean.flavor, { down, deal }]"
+    :class="[bean.flavor, { down, deal: hasBack }]"
     @pointermove="tilt"
     @pointerleave="level"
     @touchstart.passive="() => {}"
@@ -59,7 +66,7 @@ const soldOut = computed(() => !inStock(props.bean))
         </div>
         <i class="foil" aria-hidden="true" />
       </div>
-      <div v-if="deal" class="back" aria-hidden="true"><span>豆譜</span></div>
+      <div v-if="hasBack" class="back" aria-hidden="true"><span>豆譜</span></div>
     </div>
   </article>
 </template>

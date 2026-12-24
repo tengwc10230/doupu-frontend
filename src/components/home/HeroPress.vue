@@ -1,9 +1,9 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
+import DrawMachine from './DrawMachine.vue'
 import BeanNotes from '@/components/bean/BeanNotes.vue'
 import { useCatalog } from '@/composables/useCatalog'
-import { pickNext } from '@/lib/beans'
 import { beanTitle } from '@/lib/labels'
 import { INKS } from '@/press/ink'
 import { order, pixelRatio } from '@/press/studio'
@@ -12,7 +12,7 @@ import { Retitle } from '@/press/retitle'
 import { Sheet } from '@/press/sheet'
 
 /** 開場：朱砂、藤黃、花青、松煙依序印上（朱砂先，書名一開始就看得清楚），可以抽掉任一塊色版。
-    按「抽」，大字慢慢變成隨機一支豆子的名字 */
+    按「抽」打開抽豆機；關掉後，大字慢慢變成抽到的那支 */
 const PAD = 8 // 圖版四周留給沒套準的墨
 const PRINT = { pass: 1500, gap: 900, turns: [1, 0, 2, 3] } // 前一色走到六成，下一色進場，共 4.2 秒
 const MORPH = 1900
@@ -25,6 +25,7 @@ const inks = reactive(
 const ready = ref(false)
 const { beans } = useCatalog()
 const drawn = ref(null) // 抽到的豆子
+const drawing = ref(false) // 抽豆機開著
 const busy = ref(false)
 const title = computed(() => drawn.value?.name ?? TITLE)
 let sheet, retitle, observer, timer
@@ -53,12 +54,12 @@ function toggle(i) {
   inks[i].on = !inks[i].on
   sheet.toggle(i, inks[i].on)
 }
-async function draw() {
-  const bean = !busy.value && pickNext(beans.value, drawn.value)
-  if (!bean) return
+const draw = () => (drawing.value = !busy.value && beans.value.length > 0)
+async function closeMachine() {
+  drawing.value = false
+  if (!drawn.value || retitle.name === drawn.value.name) return
   busy.value = true
-  await retitle.morph(bean.name, MORPH)
-  drawn.value = bean // 大字變好才說是哪一支
+  await retitle.morph(drawn.value.name, MORPH)
   busy.value = false
 }
 
@@ -139,6 +140,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
     </div>
+    <DrawMachine v-if="drawing" :beans="beans" :last="drawn" @drawn="drawn = $event" @close="closeMachine" />
   </section>
 </template>
 

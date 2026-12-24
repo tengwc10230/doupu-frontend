@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
-import { pickNext } from '@/lib/beans'
+import { pickNext, reel } from '@/lib/beans'
 import { layoutTitle, titleRegion } from '@/press/title'
 import { blend, distance } from '@/press/morph'
 import { json } from './helpers'
@@ -38,6 +38,18 @@ describe('抽哪一支', () => {
   it('排不進畫面的長名字不抽；沒得抽就是 null', () => {
     expect(pickNext([bean(1, '一二三四五六七八九十甲')], null)).toBeNull()
     expect(pickNext([], null)).toBeNull()
+  })
+})
+
+describe('轉輪', () => {
+  it('最後停在抽到的那一格，相鄰兩格不重複', () => {
+    const cells = reel(['肯亞', '台灣', '巴西'], '台灣', 12)
+    expect(cells).toHaveLength(12)
+    expect(cells[1]).toBe('台灣') // 第 0 格在窗子上緣，露出一點
+    cells.forEach((c, i) => i && expect(c).not.toBe(cells[i - 1]))
+  })
+  it('只有一種可放時也不會壞', () => {
+    expect(reel(['淺焙'], '淺焙', 4)).toEqual(['淺焙', '淺焙', '淺焙', '淺焙'])
   })
 })
 
@@ -108,20 +120,44 @@ describe('首頁', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  it('按「抽」：寫出抽到哪一支，主要按鈕帶去那一支；再抽換另一支', async () => {
+  const machine = () => document.querySelector('dialog[aria-label="抽豆機"]')
+  const strip = () => document.querySelector('.strip')
+  const got = () => beans.find((b) => machine().querySelector('article').textContent.includes(b.name))
+
+  it('按「抽」：機器掉出一張卡片，可以直接去買；再抽會換另一支', async () => {
     const router = await visit('/')
-    const strip = () => document.querySelector('.strip')
-    expect(strip().textContent).not.toContain('重印')
+    expect(machine()).toBeNull()
     await press('抽一支豆子')
-    const first = strip().textContent.includes('涅里') ? beans[0] : beans[1]
-    expect(strip().querySelector('[aria-live]').textContent).toContain(first.country)
-    await press('抽一支豆子')
-    const second = beans.find((b) => b !== first)
-    expect(strip().textContent).toContain(second.name)
-    expect(strip().textContent).not.toContain(first.name)
-    button('看這支豆子').click()
+    const first = got()
+    await press('再抽一次', machine())
+    const second = got()
+    expect(second).not.toBe(first)
+    expect(machine().querySelector('article a').getAttribute('href')).toBe(`/beans/${second.id}`)
+    button('去買這支', machine()).click()
     await settle()
     expect(router.currentRoute.value.path).toBe(`/beans/${second.id}`)
+    expect(machine()).toBeNull()
+  })
+
+  it('關掉機器後，首頁留著抽到的那一支', async () => {
+    await visit('/')
+    await press('抽一支豆子')
+    const bean = got()
+    await press('關閉', machine())
+    expect(machine()).toBeNull()
+    expect(strip().querySelector('[aria-live]').textContent).toContain(`${bean.country} ${bean.name}`)
+    expect(button('看這支豆子', strip()).getAttribute('href')).toBe(`/beans/${bean.id}`)
+  })
+
+  it('有動畫時卡片先蓋著，還不能買；按「跳過」馬上翻開', async () => {
+    motion = true
+    await visit('/')
+    await press('抽一支豆子')
+    expect(machine().querySelector('article').className).toContain('down')
+    expect(machine().textContent).not.toContain('去買這支')
+    await press('跳過', machine())
+    expect(machine().querySelector('article').className).not.toContain('down')
+    expect(machine().textContent).toContain('去買這支')
   })
 
   it('最新上架的卡片先蓋著、進到畫面才翻開；不要動畫的人直接看到正面', async () => {
