@@ -70,7 +70,7 @@ const notes = computed(() => splitNotes(props.values.notes).join('、'))
     @apply border border-mo;
   }
   .title {
-    @apply truncate font-display text-[1.15em] leading-snug font-black;
+    @apply line-clamp-2 font-display text-[1.15em] leading-snug font-black;
   }
   @media (width >= 64rem) {
     .proof {

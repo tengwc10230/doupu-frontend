@@ -1,5 +1,6 @@
 <script setup>
 import { useAuthStore } from '@/stores/auth'
+import BeanNotes from '@/components/bean/BeanNotes.vue'
 const auth = useAuthStore()
 </script>
 
@@ -18,9 +19,17 @@ const auth = useAuthStore()
         <dt>書名</dt>
         <dd>豆譜，咖啡豆圖鑑</dd>
         <dt>圖版</dt>
-        <dd>一豆一版，由產地、烘焙度、處理法和風味畫成</dd>
+        <!-- 窄手機上只在詞與詞之間換行 -->
+        <dd>
+          <span
+            v-for="part in ['一豆一版，', '由產地、', '烘焙度、', '處理法和', '風味畫成']"
+            :key="part"
+            class="inline-block"
+            >{{ part }}</span
+          >
+        </dd>
         <dt>套色</dt>
-        <dd>藤黃、朱砂、花青、松煙</dd>
+        <dd><BeanNotes :notes="['藤黃', '朱砂', '花青', '松煙']" /></dd>
         <dt>啟事</dt>
         <dd>這是作品展示，不會真的收款或出貨。</dd>
       </dl>

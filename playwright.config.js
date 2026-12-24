@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test'
 const desktop = { viewport: { width: 1440, height: 900 } }
 const everywhere = /(journey|browse|a11y)\.spec/
 
-/** 對真的網站跑，見 e2e/README.md。預設是正式網址；付款只走綠界測試環境。 */
+/** 對真的網站跑，見 README.md 的「瀏覽器測試」。預設是正式網址；付款只走綠界測試環境。 */
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
