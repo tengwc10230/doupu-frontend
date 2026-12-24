@@ -113,3 +113,17 @@ test('字不會排壞：風味詞不拆成兩行，摺冊的字靠左、不露�
   })
   expect(cut, '旁邊那摺露出切到一半的字').toBe(false)
 })
+
+test('字型一次換好：主要頁面只下載兩個字型檔', async ({ page }) => {
+  for (const path of ['/', '/beans', '/beans/17', '/login']) {
+    await page.goto(path)
+    await page.waitForLoadState('networkidle')
+    const fonts = await page.evaluate(() =>
+      performance
+        .getEntriesByType('resource')
+        .filter((r) => /woff2/.test(r.name))
+        .map((r) => r.name.split('/').pop()),
+    )
+    expect(fonts.length, `${path} ${fonts.join(' ')}`).toBeLessThanOrEqual(2)
+  }
+})

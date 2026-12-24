@@ -27,6 +27,7 @@ npm run dev            # http://localhost:5173
 npm test
 npx playwright test   # 用真的瀏覽器走正式網址，見下面
 npm run build
+npm run fonts          # 改了文案或展示商品後，重新產生字型檔（會下載原始字型）
 ```
 
 部署在 Vercel，`VITE_API_URL` 設為 `https://doupu-backend.vercel.app/api`。這個值在建置時寫入，改了要重新部署。

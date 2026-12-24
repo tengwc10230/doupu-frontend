@@ -43,7 +43,10 @@ export const test = base.extend({
       const note = (text) => allow.some((re) => re.test(text)) || seen.push(text)
       const ours = () => !/ecpay/.test(page.url())
       page.on('pageerror', (e) => ours() && note(`例外 ${e.message}`))
-      page.on('console', (m) => m.type() === 'error' && ours() && note(`console ${m.text()}`))
+      page.on(
+        'console',
+        (m) => m.type() === 'error' && ours() && note(`console ${m.text()} ${m.location().url}`),
+      )
       page.on(
         'response',
         (r) => r.status() >= 500 && !/ecpay\.com/.test(r.url()) && note(`HTTP ${r.status()} ${r.url()}`),

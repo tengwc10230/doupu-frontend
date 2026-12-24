@@ -1,6 +1,7 @@
 import { createRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { safePath } from '@/lib/safePath'
+import { recoverFromLoadFailure } from './recover'
 
 /* meta：
    - member  要登入
@@ -119,9 +120,10 @@ const routes = [
 ]
 
 function scrollBehavior(to, from, saved) {
-  if (saved) return saved
+  // 換頁直接到位：html 的平滑捲動會讓新頁面滑上零點幾秒，這時按按鈕會落空
+  if (saved) return { ...saved, behavior: 'instant' }
   if (to.hash) return { el: to.hash }
-  if (to.path !== from.path) return { top: 0 }
+  if (to.path !== from.path) return { top: 0, behavior: 'instant' }
   // 同一頁只換篩選條件就留在原處；換頁碼回到清單開頭
   return to.query.page !== from.query.page && document.querySelector('#list') ? { el: '#list' } : false
 }
@@ -137,6 +139,7 @@ export function createAppRouter(history) {
     if (to.meta.member && auth.status === 'guest') return { name: 'login', query: { redirect: to.fullPath } }
   })
 
+  recoverFromLoadFailure(router)
   router.afterEach((to) => setTitle(to.meta.title))
   return router
 }

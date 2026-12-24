@@ -65,6 +65,7 @@ test('第一次來的客人：挑豆子、註冊、改購物車、付款、看�
 
   await page.getByLabel('我的帳號').click()
   await page.getByRole('button', { name: '登出' }).click()
+  await expect(page.getByRole('link', { name: '依口味找豆子' })).toBeVisible()
   await page.goto('/orders')
   await expect(page).toHaveURL(/\/login/)
 })

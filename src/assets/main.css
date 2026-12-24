@@ -1,5 +1,19 @@
 @import 'tailwindcss';
 
+/* 網站用到的字集中在這兩檔，由 npm run fonts 產生；其他字由 @fontsource 的分檔補上 */
+@font-face {
+  font-family: 'Doupu Display';
+  src: url('./fonts/display.woff2') format('woff2');
+  font-weight: 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Doupu Text';
+  src: url('./fonts/text.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
 /* 設計變數。用法：bg-paper、text-zhu-deep、border-mo、font-display…… */
 @theme {
   --color-*: initial;
@@ -18,8 +32,8 @@
   --color-current: currentColor;
 
   --font-*: initial;
-  --font-display: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
-  --font-text: 'Cactus Classical Serif', 'Songti TC', 'PMingLiU', serif;
+  --font-display: 'Doupu Display', 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+  --font-text: 'Doupu Text', 'Cactus Classical Serif', 'Songti TC', 'PMingLiU', serif;
 
   --radius-*: initial; /* 方角 */
   --shadow-*: initial; /* 沒有陰影 */
