@@ -92,9 +92,7 @@ it('加購通知的「｜淺焙」和前面的字包在一起，不會斷行', a
   await settle()
   const kept = document.querySelector('[popover] .whitespace-nowrap')
   expect(kept.textContent).toBe('水洗處理｜淺焙')
-  expect(document.querySelector('[popover] p').textContent).toBe(
-    '肯亞 涅里 水洗處理｜淺焙，半磅，已放進購物車。',
-  )
+  expect(document.querySelector('[popover] p + p').textContent).toBe('肯亞 涅里 水洗處理｜淺焙，半磅\u00a01\u00a0包')
 })
 
 it('在商品頁時別的分頁改了購物車：頁首的包數跟著變', async () => {
@@ -111,12 +109,12 @@ it('到了購物車，「看購物車」的通知就收起來', async () => {
   const router = await visit('/beans/1', { token: 'T' })
   document.querySelector('[data-bar] button').click()
   await settle()
-  expect(document.querySelector('[popover]').textContent).toContain('已放進購物車')
+  expect(document.querySelector('[popover]').textContent).toContain('已加入購物車')
   server.routes['GET /cart'] = full
   await router.push('/cart')
   await settle()
   await vi.waitFor(() =>
-    expect(document.querySelector('[popover]')?.textContent ?? '').not.toContain('已放進購物車'),
+    expect(document.querySelector('[popover]')?.textContent ?? '').not.toContain('已加入購物車'),
   ) // 收起來有動畫
 })
 

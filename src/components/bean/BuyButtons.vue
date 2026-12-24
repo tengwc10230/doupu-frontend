@@ -4,7 +4,7 @@ import { useSession } from '@/composables/useSession'
 import { WEIGHTS, beanTitle } from '@/lib/labels'
 import { price } from '@/lib/format'
 
-/** 兩種重量各一顆按鈕，按一下放一包進購物車。成功後發出 added。 */
+/** 兩種重量各一顆按鈕，按一下加入一包。成功後發出 added。 */
 const props = defineProps({ bean: { type: Object, required: true } })
 const emit = defineEmits(['added'])
 const { addToCart } = useSession()
@@ -17,7 +17,7 @@ async function buy(v) {
   const ok = await addToCart({
     variantId: v.id,
     quantity: 1,
-    label: `${beanTitle(props.bean)}，${WEIGHTS[v.weight].label}`,
+    label: `${beanTitle(props.bean)}，${WEIGHTS[v.weight].label}\u00a01\u00a0包`,
   })
   busy.value = null
   if (!ok) return
@@ -37,15 +37,15 @@ async function buy(v) {
       :class="{ done: done === v.id }"
       :disabled="!v.stock"
       :aria-busy="busy === v.id"
-      :aria-label="`${beanTitle(bean)}，${WEIGHTS[v.weight].label}，${v.stock ? `${price(v.price)}，放進購物車` : '售完'}`"
+      :aria-label="`${beanTitle(bean)}，${WEIGHTS[v.weight].label}，${v.stock ? `${price(v.price)}，加入購物車` : '售完'}`"
       @click="buy(v)"
     >
-      <template v-if="done === v.id">已放進購物車</template>
+      <template v-if="done === v.id">已加入</template>
       <template v-else>
         <span class="block"
           >{{ WEIGHTS[v.weight].label }} <b>{{ v.stock ? price(v.price) : '售完' }}</b></span
         >
-        <span v-if="v.stock" class="mt-1 block">放進購物車</span>
+        <span v-if="v.stock" class="mt-1 block">加入購物車</span>
       </template>
     </button>
   </div>
@@ -63,7 +63,8 @@ async function buy(v) {
   .buy:disabled {
     @apply cursor-not-allowed border-mo-soft bg-transparent text-mo-soft;
   }
-  .done {
+  .done,
+  .done:hover {
     @apply border-zhu-field bg-zhu-field text-white;
   }
 }

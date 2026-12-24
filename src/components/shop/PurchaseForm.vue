@@ -9,7 +9,7 @@ import { price } from '@/lib/format'
 import { variantOf } from '@/lib/beans'
 
 /**
- * 選重量、數量，放進購物車。每次加入後發出 added，讓頁面重讀庫存。
+ * 選重量、數量，加入購物車。每次加入後發出 added，讓頁面重讀庫存。
  * 手機上頁內的按鈕不在畫面裡時，底部改放固定購買列，兩顆不會同時出現。
  */
 const props = defineProps({ bean: { type: Object, required: true } })
@@ -54,7 +54,7 @@ async function submit() {
   if (soldOut.value || adding.value) return
   touched = true
   adding.value = true
-  const label = `${beanTitle(props.bean)}，${WEIGHTS[weight.value].label}${quantity.value > 1 ? ` ${quantity.value} 包` : ''}`
+  const label = `${beanTitle(props.bean)}，${WEIGHTS[weight.value].label}\u00a0${quantity.value}\u00a0包`
   const ok = await addToCart({ variantId: variant.value.id, quantity: quantity.value, label })
   adding.value = false
   emit('added')
@@ -113,10 +113,10 @@ onBeforeUnmount(() => {
         class="whitespace-nowrap max-lg:min-h-15 max-lg:px-2"
         :class="{ stamped: done }"
       >
-        <template v-if="done">已放進購物車</template>
+        <template v-if="done">已加入</template>
         <template v-else-if="soldOut">售完</template>
         <span v-else class="flex items-center gap-x-2 max-lg:flex-col"
-          >放進購物車<b class="tabular-nums">{{ price(variant.price * quantity) }}</b></span
+          >加入購物車<b class="tabular-nums">{{ price(variant.price * quantity) }}</b></span
         >
       </AppButton>
     </div>
@@ -157,7 +157,7 @@ onBeforeUnmount(() => {
       class="w-[60%] whitespace-nowrap"
       :class="{ stamped: done }"
       @click="submit"
-      >{{ soldOut ? '售完' : done ? '已放進購物車' : '放進購物車' }}</AppButton
+      >{{ soldOut ? '售完' : done ? '已加入' : '加入購物車' }}</AppButton
     >
   </div>
 </template>

@@ -48,7 +48,7 @@ const { values, errors, message, saving, form, submit } = useForm(
         :to="{ name: 'register', query: route.query }"
         class="link inline-flex min-h-11 items-center"
         >註冊新帳號</RouterLink
-      ><template v-else>先註冊，豆子一樣會放進購物車。</template>
+      ><template v-else>先註冊，豆子一樣會加入購物車。</template>
     </p>
     <AppButton
       v-if="pending.item"

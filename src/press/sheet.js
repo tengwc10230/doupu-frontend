@@ -104,7 +104,7 @@ export class Sheet {
       const oy = P + (LOOSE[i][1] * this.slip + REST[i][1] * this.rest) * s
       if (p >= 1) return void c.drawImage(plates[i], ox, oy)
       const w = Math.round(W * p) || 1
-      const sx = W - w // 都由右往左印，和摺冊同方向
+      const sx = W - w // 都由右往左印，不掉頭
       c.drawImage(plates[i], sx, 0, w, H, ox + sx, oy, w, H)
     })
     c.globalCompositeOperation = 'source-over'

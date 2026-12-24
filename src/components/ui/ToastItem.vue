@@ -30,13 +30,22 @@ function run() {
       :class="{ success: 'bg-qing', error: 'bg-zhu', info: 'bg-huang' }[toast.tone]"
       aria-hidden="true"
     />
-    <div class="flex flex-1 flex-wrap items-center gap-x-4 px-3 py-2">
-      <p class="flex-1 basis-40"><BeanText :text="toast.message" /></p>
+    <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 px-3.5 py-3">
+      <div class="flex-1 basis-40">
+        <p :class="{ 'font-display text-[1.1875rem] font-black': toast.detail }">
+          <BeanText :text="toast.message" />
+        </p>
+        <!-- keep-all：只在空格和標點換行，不會斷成「半／磅」 -->
+        <p v-if="toast.detail" class="text-[1rem] wrap-anywhere break-keep">
+          <BeanText :text="toast.detail" />
+        </p>
+      </div>
       <component
         :is="toast.action.to ? 'RouterLink' : 'button'"
         v-if="toast.action"
         :to="toast.action.to"
-        class="link min-h-11 content-center whitespace-nowrap"
+        :class="toast.detail ? 'bg-mo px-4 text-paper hover:bg-deep' : 'link'"
+        class="min-h-11 content-center whitespace-nowrap"
         @click="run"
         >{{ toast.action.label }}</component
       >

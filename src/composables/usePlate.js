@@ -19,13 +19,8 @@ function paste(image, el) {
  * spec()  回傳工作單 { type, bean, … }，內容變了會重畫
  * print   第一次看到這張圖時用滾筒印一趟，這次造訪再看到就直接顯示
  * 內容換了（例如選另一支豆子）會從舊圖淡化到新圖
- * place(images, el, scale) 可自訂怎麼貼上成品；height(el) 可自訂圖版本身的高度（摺冊用）
  */
-export function usePlate(
-  canvas,
-  spec,
-  { print = false, place = paste, height = (el) => el.clientHeight } = {},
-) {
+export function usePlate(canvas, spec, { print = false } = {}) {
   let sheet, near, seen, resize
   let isNear = false
   let turn = 0
@@ -36,7 +31,7 @@ export function usePlate(
     const el = canvas.value
     if (!el || !isNear) return
     const mine = ++turn
-    const [w, h, scale] = [el.clientWidth, height(el), pixelRatio()]
+    const [w, h, scale] = [el.clientWidth, el.clientHeight, pixelRatio()]
     if (!w || !h) return
     const painted = width > 0
     width = w
@@ -46,7 +41,7 @@ export function usePlate(
     sheet?.stop()
     if (how !== 'print') {
       const before = how === 'fade' && painted ? copy(el) : null
-      place(images[0], el, scale)
+      paste(images[0], el)
       if (before) crossfade(el, before, FADE, () => mine === turn)
     } else {
       sheet ??= new Sheet(el)

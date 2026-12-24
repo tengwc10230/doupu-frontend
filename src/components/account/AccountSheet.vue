@@ -20,7 +20,7 @@ const pending = usePendingStore()
           <p class="mt-1"><slot name="note" /></p>
         </header>
         <p v-if="pending.item" class="mt-6 border-l-8 border-huang bg-white px-4 py-3">
-          完成後會把這包放進購物車：<b class="inline-block">{{ pending.item.label }}</b>
+          完成後會加入購物車：<b class="inline-block">{{ pending.item.label }}</b>
         </p>
         <ExLibris v-if="strip" :name="owner" class="mt-6 md:hidden" />
         <div class="mt-7 max-w-[34rem]"><slot /></div>

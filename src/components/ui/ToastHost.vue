@@ -67,7 +67,9 @@ onBeforeUnmount(() => events.forEach((e) => removeEventListener(e, place, { capt
     </TransitionGroup>
   </div>
   <!-- 報讀用：popover 關著時不在無障礙樹裡，所以另外放一份常駐的 -->
-  <div class="sr-only" aria-live="polite">{{ toast.list.at(-1)?.message }}</div>
+  <div class="sr-only" aria-live="polite">
+    {{ toast.list.at(-1)?.message }} {{ toast.list.at(-1)?.detail }}
+  </div>
 </template>
 
 <style scoped>

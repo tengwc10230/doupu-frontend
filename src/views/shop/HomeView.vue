@@ -1,7 +1,7 @@
 <script setup>
 import HeroPress from '@/components/home/HeroPress.vue'
 import FinderSection from '@/components/home/FinderSection.vue'
-import FoldAlbum from '@/components/home/FoldAlbum.vue'
+import NewestRow from '@/components/home/NewestRow.vue'
 import LegendSection from '@/components/home/LegendSection.vue'
 </script>
 
@@ -9,7 +9,7 @@ import LegendSection from '@/components/home/LegendSection.vue'
   <div>
     <HeroPress />
     <FinderSection />
-    <FoldAlbum />
+    <NewestRow />
     <LegendSection />
   </div>
 </template>

@@ -19,13 +19,14 @@ export function useSession() {
   async function addNow({ variantId, quantity, label }) {
     try {
       await cart.add(variantId, quantity)
-      toast.success(`${label}，已放進購物車。`, { action: { label: '看購物車', to: '/cart' } })
+      toast.success('已加入購物車', { detail: label, action: { label: '看購物車', to: '/cart' } })
       return true
     } catch (e) {
       if (auth.status === 'guest') return false // 登入過期，由 addToCart 帶去登入
       // 加入是累加，不確定有沒有成功時不能直接請人重試
       if (e.unsure) {
-        toast.error(`${label}，不確定有沒有放進去：${e.message}請先看購物車。`, {
+        toast.error(`不確定有沒有加入：${e.message}請先看購物車。`, {
+          detail: label,
           action: { label: '看購物車', to: '/cart' },
         })
         return false
@@ -33,7 +34,7 @@ export function useSession() {
       const had = cart.items.find((i) => i.variantId === variantId)?.quantity
       const retry = e.isNetwork && { label: '再試一次', run: () => addNow({ variantId, quantity, label }) }
       const why = e.status === 409 && had ? `${e.message}（購物車裡已經有 ${had} 包）` : e.message
-      toast.error(`沒有放進購物車：${why}`, retry ? { action: retry } : {})
+      toast.error(`沒有加入購物車：${why}`, retry ? { action: retry } : {})
       return false
     }
   }

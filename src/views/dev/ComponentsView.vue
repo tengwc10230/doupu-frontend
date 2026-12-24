@@ -141,7 +141,12 @@ const columns = [
       <div class="flex flex-wrap items-center gap-3">
         <AppButton
           variant="line"
-          @click="toast.success('已放進購物車。', { action: { label: '看購物車', to: '/cart' } })"
+          @click="
+            toast.success('已加入購物車', {
+              detail: '肯亞 涅里｜淺焙，半磅 1 包',
+              action: { label: '看購物車', to: '/cart' },
+            })
+          "
           >成功</AppButton
         >
         <AppButton variant="line" @click="toast.error('連不上伺服器，請檢查網路後再試一次。')"

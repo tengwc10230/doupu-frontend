@@ -132,19 +132,17 @@ describe('首頁', () => {
       ),
     )
 
-  it('最新上架：點圖就進商品頁，不是只有字能點', async () => {
+  it('最新上架：一張卡片就是一個連結，蓋滿整張', async () => {
     const router = await visit('/')
-    const picture = document.querySelector('#new li canvas')
-    picture.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    const cards = [...document.querySelectorAll('#new li')]
+    expect(cards.length).toBe(3)
+    for (const card of cards) {
+      expect(card.querySelectorAll('a').length).toBe(1)
+      expect(card.querySelector('a').className).toContain('after:inset-0')
+    }
+    cards[0].querySelector('a').click()
     await settle()
-    expect(router.currentRoute.value.path).toMatch(/^\/beans\/\d+$/)
-  })
-
-  it('圖的連結不重複報讀，也不多一個 Tab 停點', async () => {
-    await visit('/')
-    const link = document.querySelector('#new li canvas').closest('a')
-    expect(link.getAttribute('aria-hidden')).toBe('true')
-    expect(link.tabIndex).toBe(-1)
+    expect(router.currentRoute.value.path).toBe('/beans/1')
   })
 
   it('選單寫「怎麼看圖」；凡例那一區有白話說明', async () => {
@@ -155,10 +153,9 @@ describe('首頁', () => {
     expect(document.querySelector('#legend').textContent).toContain('各代表一件事')
   })
 
-  it('摺冊和凡例的說明也不會斷在詞中間', async () => {
+  it('凡例的說明也不會斷在詞中間', async () => {
     await visit('/')
     const parts = (q) => [...document.querySelectorAll(q)].map((e) => e.textContent.trim())
-    expect(parts('#new header p span').at(-1)).toBe('第一摺最新。')
     expect(parts('#legend header p span').at(-1)).toBe('各代表一件事。')
   })
 
@@ -189,5 +186,33 @@ it('商品頁：風味表格是純文字，連結放在口味相近旁邊並寫�
   expect(document.querySelector('.facts a')).toBeNull()
   const link = document.querySelector('a[href="/beans?flavor=caramel_sweet"]')
   expect(link.textContent.trim()).toMatch(/^看全部.+/)
+  vi.unstubAllGlobals()
+})
+
+it('加入購物車後，同一件事只說一次：按鈕寫「已加入」，通知分成標題和品名', async () => {
+  localStorage.clear()
+  const { cartOf, member } = await import('./helpers')
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url) =>
+      /auth\/me/.test(url)
+        ? json(200, { user: member })
+        : /cart/.test(url)
+          ? json(200, cartOf([1, 1]))
+          : /\/products\/\d+$/.test(url)
+            ? json(200, bean(1))
+            : json(200, { items: [], pageInfo: { totalPages: 1 } }),
+    ),
+  )
+  await visit('/beans/1', { token: 'T' })
+  const buy = document.querySelector('form button[type=submit]')
+  expect(buy.textContent).toContain('加入購物車')
+  buy.click()
+  await settle()
+  expect(buy.textContent.trim()).toBe('已加入')
+  const [title, detail] = [...document.querySelectorAll('[popover] li p')].map((e) => e.textContent.trim())
+  expect(title).toBe('已加入購物車')
+  expect(detail).toBe('肯亞 涅里 1｜淺焙，半磅\u00a01\u00a0包') // 重量和包數不拆成兩行
+  expect(document.querySelector('[aria-live]').textContent).toContain('涅里 1')
   vi.unstubAllGlobals()
 })
