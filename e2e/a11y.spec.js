@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect, signIn } from './kit'
+import { test, expect, signIn, putInCart } from './kit'
 
 const audit = async (page) => {
   const { violations } = await new AxeBuilder({ page })
@@ -15,7 +15,7 @@ const audit = async (page) => {
 }
 
 test('自動無障礙檢查：前台', async ({ page, member }) => {
-  await member.call('POST', '/cart/items', { body: { variantId: 33, quantity: 1 } })
+  await putInCart(member, 33, 1)
   const found = []
   for (const path of [
     '/',

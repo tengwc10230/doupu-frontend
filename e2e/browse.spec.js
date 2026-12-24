@@ -1,4 +1,4 @@
-import { test, expect, noSideScroll } from './kit'
+import { test, expect, noSideScroll, putInCart } from './kit'
 
 const names = (page) => page.getByRole('main').locator('a[href^="/beans/"]')
 
@@ -63,7 +63,7 @@ test('查無結果、讀取中、讀取失敗都有說明，失敗後能重試',
 })
 
 test('每一頁在各種寬度都不會左右溢出', async ({ page, member, isMobile }) => {
-  await member.call('POST', '/cart/items', { body: { variantId: 33, quantity: 2 } })
+  await putInCart(member, 33, 2)
   const widths = isMobile ? [null] : [320, 390, 480, 568, 639, 768, 1024, 1920]
   for (const path of [
     '/',

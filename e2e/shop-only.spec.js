@@ -1,4 +1,4 @@
-import { test, expect, call, newMember, signIn, fillRecipient, RECIPIENT } from './kit'
+import { test, expect, call, newMember, signIn, fillRecipient, RECIPIENT, putInCart } from './kit'
 
 test('只用鍵盤：從商品頁走到送出訂單', async ({ page, member, browserName }) => {
   test.skip(browserName !== 'chromium')
@@ -42,7 +42,7 @@ test('只用鍵盤：從商品頁走到送出訂單', async ({ page, member, bro
 })
 
 test('連按送出：只成立一張訂單', async ({ page, member }) => {
-  await member.call('POST', '/cart/items', { body: { variantId: 33, quantity: 1 } })
+  await putInCart(member, 33, 1)
   await page.goto('/checkout')
   await fillRecipient(page)
   await page.getByRole('button', { name: '送出訂單，去付款' }).evaluate((b) => {
@@ -56,7 +56,7 @@ test('連按送出：只成立一張訂單', async ({ page, member }) => {
 
 test('結帳途中斷線：說清楚，恢復後重送不會變兩張', async ({ page, context, member, allow }) => {
   allow.push(/ERR_INTERNET_DISCONNECTED|Failed to load/)
-  await member.call('POST', '/cart/items', { body: { variantId: 33, quantity: 1 } })
+  await putInCart(member, 33, 1)
   await page.goto('/checkout')
   await fillRecipient(page)
   await context.setOffline(true)
@@ -71,7 +71,7 @@ test('結帳途中斷線：說清楚，恢復後重送不會變兩張', async ({
 
 test('結帳途中回應遺失：後端已建單，重送不會變兩張', async ({ page, member, allow }) => {
   allow.push(/ERR_|Failed to load/)
-  await member.call('POST', '/cart/items', { body: { variantId: 33, quantity: 1 } })
+  await putInCart(member, 33, 1)
   await page.goto('/checkout')
   await fillRecipient(page)
   let lost = 0
@@ -104,7 +104,7 @@ test('名字和地址含 HTML：會員和後台都原樣顯示，不會執行', 
   const evil = '<img src=x onerror="window.hacked=1">'
   const member = await newMember(evil)
   await signIn(page, member.token)
-  await member.call('POST', '/cart/items', { body: { variantId: 33, quantity: 1 } })
+  await putInCart(member, 33, 1)
   await page.goto('/checkout')
   await fillRecipient(page, { ...RECIPIENT, name: evil, address: `${evil} 路 1 號` })
   await page.getByRole('button', { name: '送出訂單，去付款' }).click()
@@ -173,7 +173,7 @@ test('買的當下漲價：先告訴客人新價格，再按一次才照新價�
   expect(created.status, JSON.stringify(created.body)).toBe(201)
   const { id, variants } = created.body
   try {
-    await member.call('POST', '/cart/items', { body: { variantId: variants[0].id, quantity: 1 } })
+    await putInCart(member, variants[0].id, 1)
     await page.goto('/checkout')
     await fillRecipient(page)
     await expect(page.getByRole('main')).toContainText('300 元')

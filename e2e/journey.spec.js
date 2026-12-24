@@ -59,6 +59,7 @@ test('第一次來的客人：挑豆子、註冊、改購物車、付款、看�
   await expect(page.getByRole('heading', { name: /付款完成.*訂單成立/ })).toBeVisible({ timeout: 40_000 })
   await noSideScroll(page)
   await page.getByRole('link', { name: '看訂單明細' }).click()
+  await expect(page).toHaveURL(/\/orders\/\d+$/) // 換頁時帳號選單會收起來，所以要等換完
   await expect(page.getByRole('main')).toContainText('喜拉朵')
   await expect(page.getByRole('main')).toContainText(RECIPIENT.address)
   await expect(page.getByRole('link', { name: '購物車，0 包' })).toBeVisible()

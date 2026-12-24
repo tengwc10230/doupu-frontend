@@ -140,10 +140,15 @@ export async function fillRecipient(page, r = RECIPIENT) {
   await page.getByLabel('地址').fill(r.address)
 }
 
+/** 庫存被測試買光時在這裡就停下，不然後面會對著空的結帳頁測 */
+export async function putInCart(member, variantId = 33, quantity = 1) {
+  const { status, body } = await member.call('POST', '/cart/items', { body: { variantId, quantity } })
+  expect(status, `加入購物車失敗 ${JSON.stringify(body)}`).toBeLessThan(300)
+}
+
 /** 用 API 備好購物車，走結帳頁送出，停在綠界 */
 export async function orderTo(page, member, variantId = 33, quantity = 1) {
-  const added = await member.call('POST', '/cart/items', { body: { variantId, quantity } })
-  expect(added.status).toBeLessThan(300)
+  await putInCart(member, variantId, quantity)
   await page.goto('/checkout')
   await fillRecipient(page)
   await page.getByRole('button', { name: '送出訂單，去付款' }).click()
