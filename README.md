@@ -28,9 +28,18 @@ npm test
 npx playwright test   # 用真的瀏覽器走正式網址，見下面
 npm run build
 npm run fonts          # 改了文案或展示商品後，重新產生字型檔（會下載原始字型）
+npm run og             # 改了圖版畫法、上架或改了豆子後，重畫分享預覽圖（要有 Chrome，會用 4302 埠）
 ```
 
 部署在 Vercel，`VITE_API_URL` 設為 `https://doupu-backend.vercel.app/api`。這個值在建置時寫入，改了要重新部署。
+
+## 分享預覽
+
+貼到 LINE、Facebook 時的標題和圖。`vercel.json` 看瀏覽器名稱，只把爬蟲的 `/beans/{id}` 送到 `api/share.js`，由它把豆名、介紹和圖寫進 HTML；客人拿的仍是靜態檔，不會變慢，後端掛掉也不影響。
+
+- 圖在 `public/og`，由 `npm run og` 預先畫好，`server/plates.json` 記下每張圖畫的是什麼。兩者要一起 commit。
+- 新上架、或改過產地、烘焙度、風味、處理法的豆子，重跑以前用首頁那張圖，文字一直是最新的。
+- `/sitemap.xml` 也由 `api/share.js` 產生，最多慢一小時。
 
 ## 瀏覽器測試
 
@@ -58,6 +67,7 @@ npm run fonts          # 改了文案或展示商品後，重新產生字型檔�
 | `src/press` | 圖版引擎：四塊色版、山形、枝葉、套印動畫；在 Web Worker 裡畫 |
 | `src/components/ui` | 共用介面元件 |
 | `src/components/bean` | 圖版、縮圖、凡例小版 |
+| `api`、`server` | 分享預覽和網站地圖，在 Vercel 的伺服器端跑 |
 | `src/views` | 頁面：`shop`、`account`、`admin` |
 
 ## 給寫頁面的人
