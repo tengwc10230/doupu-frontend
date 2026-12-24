@@ -62,6 +62,15 @@ describe('商品列表', () => {
     expect(text()).toContain('已下架')
   })
 
+  it('下架的回應掉了：說不確定，並重讀列表顯示現在的狀態', async () => {
+    await open('/admin/products')
+    server.routes['PUT /admin/products/7/active'] = () => Promise.reject(new TypeError('Failed to fetch'))
+    server.routes[LIST] = () => json(200, pageOf(product({ active: false })))
+    await press('下架')
+    expect(document.body.textContent).toContain('不確定有沒有完成')
+    expect(text()).toContain('已下架')
+  })
+
   it('刪除前先問，取消就不刪', async () => {
     await open('/admin/products')
     server.routes['DELETE /admin/products/7'] = () => json(204)
@@ -192,6 +201,22 @@ describe('編輯商品', () => {
       previousStock: 6,
     })
     expect(router.currentRoute.value.path).toBe('/admin/products')
+  })
+
+  it('存檔時登入過期：直接帶去登入，回來時改的內容還在', async () => {
+    const router = await open('/admin/products/7/edit')
+    await fill({ 介紹: '改過的介紹' })
+    server.routes['PUT /admin/products/7'] = () => fail(401, 'UNAUTHORIZED')
+    await submit()
+    expect(router.currentRoute.value).toMatchObject({
+      name: 'login',
+      query: { redirect: '/admin/products/7/edit' },
+    })
+    expect(document.querySelector('dialog')?.open ?? false).toBe(false)
+    expect(text()).not.toContain('只有店主能看')
+    await open('/admin/products/7/edit')
+    expect(field('介紹').value).toBe('改過的介紹')
+    expect(alerts()).toContain('還沒存')
   })
 
   it('改了沒存就離開會先問', async () => {

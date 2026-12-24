@@ -190,6 +190,14 @@ describe('購物車頁', () => {
     expect(document.body.textContent).toContain('肯亞 尼耶利｜淺焙，半磅」已經不在購物車裡')
   })
 
+  it('切回來時價格變了：說從多少變成多少', async () => {
+    await visit('/cart', { token: 'T1' })
+    server.routes['GET /cart'] = () => json(200, cartOf(line(1, 2, { price: 120, subtotal: 240 })))
+    window.dispatchEvent(new Event('focus'))
+    await settle()
+    expect(document.body.textContent).toContain('價格從 100 元變成 120 元')
+  })
+
   it('移除後可以放回去', async () => {
     await visit('/cart', { token: 'T1' })
     server.routes['DELETE /cart/items/1'] = () => json(200, cartOf())

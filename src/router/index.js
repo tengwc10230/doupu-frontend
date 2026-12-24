@@ -131,10 +131,11 @@ function scrollBehavior(to, from, saved) {
 export function createAppRouter(history) {
   const router = createRouter({ history, routes, scrollBehavior })
 
-  router.beforeEach(async (to) => {
+  router.beforeEach((to) => {
     if (!to.meta.member && !to.meta.guest) return
     const auth = useAuthStore()
-    if (auth.status === 'restoring') await auth.restore()
+    // 還在確認身分就先換頁，由 App 顯示讀取中；確認完是訪客或已登入，也由 App 帶走
+    if (auth.status === 'restoring') return void auth.restore()
     if (to.meta.guest && auth.isLoggedIn) return safePath(to.query.redirect) ?? '/'
     if (to.meta.member && auth.status === 'guest') return { name: 'login', query: { redirect: to.fullPath } }
   })

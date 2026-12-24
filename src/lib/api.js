@@ -63,13 +63,17 @@ async function request(method, path, { query, body, headers, signal, auth = true
       timeout.aborted ? '伺服器太久沒有回應，請再試一次。' : '連不上伺服器，請檢查網路後再試一次。',
     )
   }
-  if (res.ok && data !== undefined) return data
+  // 只有 204 可以沒有內容；其他成功回應是空的，代表中途出了問題，不能當成功
+  if (res.ok && (data || res.status === 204)) return data
 
   // 帶著 token 卻被拒絕：這個 token 失效了。送出後已經換人登入的話就不管。
   if (res.status === 401 && token && token === session.getToken()) session.onExpired()
   throw new ApiError(
     res.status,
-    data?.error ?? { code: 'SERVER_ERROR', message: '伺服器出了問題，請稍後再試。' },
+    data?.error ?? {
+      code: 'SERVER_ERROR',
+      message: res.status === 429 ? '操作太頻繁了，請稍後再試。' : '伺服器出了問題，請稍後再試。',
+    },
   )
 }
 

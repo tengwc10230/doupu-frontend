@@ -18,7 +18,7 @@ import { useForm } from '@/composables/useForm'
 import { useFreshCart } from '@/composables/useFreshCart'
 import { usePayment } from '@/composables/usePayment'
 import { api } from '@/lib/api'
-import { checkoutDraft } from '@/lib/checkoutDraft'
+import { checkoutDraft } from '@/lib/draft'
 import { price } from '@/lib/format'
 import { WEIGHTS } from '@/lib/labels'
 import { only } from '@/components/account/credentials'
@@ -62,7 +62,15 @@ const { values, errors, message, saving, form, submit } = useForm(
       const recipient = { name: v.name.trim(), phone: cleanPhone(v.phone), address: v.address.trim() }
       placed.value = await api.post(
         '/orders',
-        { recipient, expectedTotal: sent.value.total },
+        {
+          recipient,
+          expectedTotal: sent.value.total,
+          expectedItems: sent.value.items.map(({ variantId, quantity, price }) => ({
+            variantId,
+            quantity,
+            price,
+          })),
+        },
         { headers: { 'Idempotency-Key': key } },
       )
       checkoutDraft.clear()
@@ -106,7 +114,7 @@ async function onError(e) {
     return { message: '' }
   }
   await cart.load()
-  if (e.code === 'TOTAL_CHANGED' || e.code === 'CART_EMPTY')
+  if (['TOTAL_CHANGED', 'CART_CHANGED', 'CART_EMPTY'].includes(e.code))
     return { message: explain(cartChanges(sent.value.items, cart.items)) }
   if (item) return { message: `${itemLabel(item)}：${e.message}` }
 }

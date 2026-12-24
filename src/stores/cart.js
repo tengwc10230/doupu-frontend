@@ -1,7 +1,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { ApiError, api } from '@/lib/api'
-import { checkoutDraft } from '@/lib/checkoutDraft'
+import { checkoutDraft, productDraft } from '@/lib/draft'
 import { local } from '@/lib/storage'
 import { useAuthStore } from './auth'
 
@@ -118,7 +118,12 @@ export const useCartStore = defineStore('cart', () => {
       await enqueue(send)
       local.write(CART_CHANGED, Date.now())
     } catch (e) {
-      if (auth.token) await enqueue(() => api.get('/cart')).catch(() => {})
+      // reread：手上的購物車是不是失敗之後才讀的，可以用來判斷剛才到底有沒有成功
+      if (auth.token)
+        e.reread = await enqueue(() => api.get('/cart')).then(
+          () => true,
+          () => false,
+        )
       throw e
     }
   }
@@ -158,7 +163,8 @@ export const useCartStore = defineStore('cart', () => {
   watch(
     () => auth.user?.id,
     (id) => {
-      if (!auth.token && !auth.expired) checkoutDraft.clear() // 登出；過期的話要留著
+      // 登出；過期的話要留著
+      if (!auth.token && !auth.expired) [checkoutDraft, productDraft].forEach((d) => d.clear())
       reset()
       if (id) load()
     },

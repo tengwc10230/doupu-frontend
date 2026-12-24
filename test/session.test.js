@@ -9,7 +9,8 @@ import { useCartStore } from '@/stores/cart'
 import { usePendingStore } from '@/stores/pending'
 import { useToastStore } from '@/stores/toast'
 import { safePath } from '@/lib/safePath'
-import { cartOf, fail, fakeServer, json, member } from './helpers'
+import { cartOf, deferred, fail, fakeServer, json, member } from './helpers'
+import { settle, text, visit } from './page'
 
 let router, session, server
 const bean = { variantId: 11, quantity: 2, label: '衣索比亞 耶加雪菲｜淺焙，半磅' }
@@ -101,6 +102,42 @@ describe('未登入時記住要加的豆子', () => {
   })
 })
 
+describe('加入購物車的回應掉了', () => {
+  const drop = () => Promise.reject(new TypeError('Failed to fetch'))
+  const add = async () => {
+    localStorage.setItem('doupu.token', 'T1')
+    await start('/beans/3')
+    await useAuthStore().restore()
+    await vi.waitFor(() => expect(useCartStore().status).toBe('ready'))
+  }
+  const inCart = (n) => () => json(200, cartOf([1, n, { variantId: 11 }]))
+
+  it('後端其實放進去了：照實說已放進，不請人重試', async () => {
+    await add()
+    server.routes['POST /cart/items'] = drop
+    server.routes['GET /cart'] = inCart(2)
+    expect(await session.addToCart(bean)).toBe(true)
+    expect(useToastStore().list.at(-1)).toMatchObject({ tone: 'success' })
+  })
+
+  it('確定沒放進去：才給再試一次', async () => {
+    await add()
+    server.routes['POST /cart/items'] = drop
+    expect(await session.addToCart(bean)).toBe(false)
+    expect(useToastStore().list.at(-1).action.label).toBe('再試一次')
+  })
+
+  it('連購物車也讀不到：說不確定，帶去看購物車', async () => {
+    await add()
+    server.routes['POST /cart/items'] = drop
+    server.routes['GET /cart'] = drop
+    expect(await session.addToCart(bean)).toBe(false)
+    const last = useToastStore().list.at(-1)
+    expect(last.message).toContain('不確定')
+    expect(last.action).toMatchObject({ to: '/cart' })
+  })
+})
+
 describe('進入限制', () => {
   it('訪客進會員頁：帶去登入並記得原路徑', async () => {
     await start('/orders/5?a=1')
@@ -114,9 +151,48 @@ describe('進入限制', () => {
   })
 
   it('已登入就不停在登入頁', async () => {
+    const router = await visit('/login?redirect=/orders/9', { token: 'T1' })
+    expect(router.currentRoute.value.path).toBe('/orders/9')
+  })
+
+  it('確認身分很慢時說明正在確認，不留空白；確認完是訪客就帶去登入', async () => {
+    const answer = deferred()
+    server.routes['GET /auth/me'] = () => answer.promise
+    const router = await visit('/orders', { token: 'T1' })
+    expect(text()).toContain('正在確認登入狀態')
+    answer.resolve(fail(401, 'UNAUTHORIZED'))
+    await settle()
+    expect(router.currentRoute.value).toMatchObject({ name: 'login', query: { redirect: '/orders' } })
+  })
+
+  it('頁面程式還在下載時登入失效：換完頁帶去登入，不會一直轉', async () => {
+    const page = deferred()
+    const router = await visit('/nope', {
+      token: 'T1',
+      prepare: (r) => r.addRoute({ path: '/slow', component: () => page.promise, meta: { member: true } }),
+    })
+    const moving = router.push('/slow')
+    await settle()
+    server.routes['GET /cart'] = () => fail(401, 'UNAUTHORIZED')
+    window.dispatchEvent(new Event('focus'))
+    await settle()
+    page.resolve({ render: () => null })
+    await moving
+    await settle()
+    expect(router.currentRoute.value).toMatchObject({ name: 'login', query: { redirect: '/slow' } })
+  })
+
+  it('停在登入頁時別的分頁登入了：放進記住的豆子並離開', async () => {
+    sessionStorage.setItem('doupu.pending', JSON.stringify({ ...bean, savedAt: Date.now() }))
+    const router = await visit('/login?redirect=/nope', {
+      prepare: () => useAuthStore().followOtherTabs(),
+    })
     localStorage.setItem('doupu.token', 'T1')
-    await start('/login?redirect=/cart')
-    expect(router.currentRoute.value.path).toBe('/cart')
+    window.dispatchEvent(new StorageEvent('storage', { key: 'doupu.token' }))
+    await settle()
+    await settle()
+    expect(router.currentRoute.value.path).toBe('/nope')
+    expect(server.count('POST /cart/items')).toBe(1)
   })
 
   it('管理員登入後預設到後台', async () => {

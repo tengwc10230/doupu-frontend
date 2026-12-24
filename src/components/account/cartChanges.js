@@ -10,14 +10,18 @@ const sum = (items) => items.reduce((n, i) => n + (i.available ? i.subtotal : 0)
 export function cartChanges(before, after) {
   const find = (items, { variantId }) => items.find((i) => i.variantId === variantId)
   const gone = before.filter((i) => !find(after, i)).map((i) => `「${itemLabel(i)}」已經不在購物車裡了。`)
-  const changed = after.flatMap((now) => {
+  const repriced = after.flatMap((now) => {
+    const was = find(before, now)
+    return was && was.price !== now.price
+      ? `「${itemLabel(now)}」的價格從 ${price(was.price)}變成 ${price(now.price)}。`
+      : []
+  })
+  const counted = after.flatMap((now) => {
     const was = find(before, now)
     if (!was) return `多了「${itemLabel(now)}」${now.quantity} 包。`
-    return [
-      was.quantity !== now.quantity && `「${itemLabel(now)}」從 ${was.quantity} 包變成 ${now.quantity} 包。`,
-      was.price !== now.price &&
-        `「${itemLabel(now)}」的價格從 ${price(was.price)}變成 ${price(now.price)}。`,
-    ].filter(Boolean)
+    return was.quantity === now.quantity
+      ? []
+      : `「${itemLabel(now)}」從 ${was.quantity} 包變成 ${now.quantity} 包。`
   })
-  return { gone, changed, from: sum(before), to: sum(after) }
+  return { gone, repriced, changed: [...counted, ...repriced], from: sum(before), to: sum(after) }
 }

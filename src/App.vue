@@ -10,6 +10,7 @@ import ErrorState from '@/components/ui/ErrorState.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import { useFreshCart } from '@/composables/useFreshCart'
+import { useSession } from '@/composables/useSession'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
 import { FAILED, failedPage, openAgain } from '@/router/recover'
@@ -18,6 +19,7 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const toast = useToastStore()
+const { afterLogin } = useSession()
 
 // 別的分頁改了購物車，頁首的包數要跟著變；這兩頁自己會讀，也要說明差異
 useFreshCart(
@@ -27,24 +29,28 @@ useFreshCart(
 
 /** 這一頁現在能不能看。路由守衛只擋訪客，其餘在這裡，登入狀態中途改變也會跟著變。 */
 const gate = computed(() => {
+  if (route.meta.guest && auth.status === 'restoring') return 'restoring'
   if (!route.meta.member) return 'open'
-  if (auth.status === 'restoring') return 'restoring'
   if (auth.status === 'offline') return 'offline'
-  if (route.meta.admin && !auth.isAdmin) return 'forbidden'
-  return auth.isLoggedIn ? 'open' : 'restoring'
+  if (!auth.isLoggedIn) return 'restoring' // 訪客馬上會被下面帶走，不能說成沒有權限
+  return route.meta.admin && !auth.isAdmin ? 'forbidden' : 'open'
 })
 
 // 登入過期，或在別的分頁登出
 watch(
   () => auth.status,
   (status, before) => {
-    if (status !== 'guest' || before === 'guest') return
-    if (auth.expired) toast.show('登入已過期，請重新登入。')
-    if (route.meta.member && auth.expired) {
-      router.replace({ name: 'login', query: { redirect: route.fullPath } })
-    } else if (route.meta.member) {
-      router.replace('/')
-    }
+    if (status === 'guest' && before !== 'guest' && auth.expired) toast.show('登入已過期，請重新登入。')
+    // 在登入頁時別的分頁登入了（自己填表單登入是從 guest 直接變 member，由 useSession 帶走）
+    if (status === 'member' && before === 'restoring' && route.meta.guest) afterLogin()
+  },
+)
+// 看的是「訪客停在會員頁」這個結果，不是變化的那一刻：換頁途中過期，換完頁也要帶走
+watch(
+  () => Boolean(route.meta.member) && auth.status === 'guest',
+  (stranded) => {
+    if (!stranded) return
+    router.replace(auth.expired ? { name: 'login', query: { redirect: route.fullPath } } : '/')
   },
 )
 </script>

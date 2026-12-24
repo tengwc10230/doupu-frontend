@@ -127,6 +127,7 @@ describe('結帳頁', () => {
     expect(placed()[0].body).toEqual({
       recipient: { name: '阿明', phone: '0912345678', address: '台北市某路 1 號' },
       expectedTotal: 200,
+      expectedItems: [{ variantId: 10, quantity: 2, price: 100 }],
     })
     answer.resolve(json(201, orderOf()))
     await settle()
@@ -165,6 +166,18 @@ describe('結帳頁', () => {
     server.routes['POST /orders'] = () => json(201, orderOf({ total: 240 }))
     await submit()
     expect(placed().at(-1).body.expectedTotal).toBe(240)
+  })
+
+  it('總額沒變但豆子換了：說明差在哪裡，確認後才送', async () => {
+    const other = { ...bean, id: 4, name: '尼耶利' }
+    server.routes['POST /orders'] = () => fail(409, 'CART_CHANGED', { currentTotal: 200 })
+    await open('/checkout')
+    await fill(good)
+    server.routes['GET /cart'] = () => json(200, cartOf([2, 2, { product: other }]))
+    await submit()
+    expect(alerts()).toContain('肯亞 涅里｜淺焙，半磅」已經不在購物車裡')
+    expect(alerts()).toContain('多了「肯亞 尼耶利｜淺焙，半磅」2 包')
+    expect(alerts()).not.toContain('總計從')
   })
 
   it('品項被刪了：說出是哪一支不見，不說價格變了', async () => {

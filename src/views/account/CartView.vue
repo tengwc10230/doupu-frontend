@@ -26,8 +26,11 @@ const list = ref(null)
 
 if (cart.status !== 'loading') cart.load() // 價格和庫存可能變了
 
-// 數量和價格看得到，不見的豆子才需要說
-useFreshCart(({ gone }) => gone.length && toast.show(gone.join('')))
+// 數量看得到；豆子不見、價格變了要說
+useFreshCart(({ gone, repriced }) => {
+  const news = [...gone, ...repriced].join('')
+  if (news) toast.show(news)
+})
 
 // 從綠界退回來的人會以為豆子不見了
 const unpaid = ref(null)

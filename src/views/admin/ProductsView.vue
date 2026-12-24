@@ -53,7 +53,14 @@ async function act(product, work, failed) {
   try {
     await work()
   } catch (e) {
-    toast.error(`${beanTitle(product)}${failed}：${e.message}`)
+    // 沒收到回應時後端可能已經做完了，重讀列表讓店主看到現在的狀態
+    const unsure = e.isNetwork || e.status >= 500 || e.status < 300
+    toast.error(
+      unsure
+        ? `${beanTitle(product)}，不確定有沒有完成：${e.message}請看列表上現在的狀態。`
+        : `${beanTitle(product)}${failed}：${e.message}`,
+    )
+    if (unsure) await load()
   } finally {
     busy.delete(product.id)
   }

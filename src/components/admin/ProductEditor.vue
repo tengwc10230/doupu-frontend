@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, useId } from 'vue'
+import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import FormSection from './FormSection.vue'
 import PlateProof from './PlateProof.vue'
@@ -9,6 +9,8 @@ import ChoiceGroup from '@/components/ui/ChoiceGroup.vue'
 import FormField from '@/components/ui/FormField.vue'
 import { useConfirm } from '@/composables/useConfirm'
 import { useForm } from '@/composables/useForm'
+import { productDraft } from '@/lib/draft'
+import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
 import { api } from '@/lib/api'
 import { price } from '@/lib/format'
@@ -35,9 +37,15 @@ const countries = useId()
 
 const id = props.product?.id
 let stocks = props.product && stocksOf(props.product)
+const auth = useAuthStore()
+const owner = auth.user.id
+const draft = productDraft.read(owner)
+const kept = draft && draft.id === id ? draft : null
+productDraft.clear()
+if (kept) stocks = kept.stocks
 let saved = JSON.stringify(props.product ? fromProduct(props.product) : blankProduct())
 
-const { values, errors, message, saving, form, submit } = useForm(JSON.parse(saved), {
+const { values, errors, message, saving, form, submit } = useForm(kept?.values ?? JSON.parse(saved), {
   check: checkProduct,
   send: async (v) => {
     const input = toInput(v, stocks)
@@ -71,6 +79,8 @@ const { values, errors, message, saving, form, submit } = useForm(JSON.parse(sav
   },
 })
 
+if (kept) message.value = '登入過期前改的內容還在，還沒存。確認後請再存一次。'
+
 /** 編輯期間賣掉了：換成最新庫存請店主重填，其他改過的欄位都留著 */
 async function rereadStock() {
   try {
@@ -98,8 +108,17 @@ function leave() {
 }
 
 const dirty = () => JSON.stringify(values) !== saved
+// 登入過期會馬上離開這一頁，先把改到一半的收好，登入回來再放回去
+watch(
+  () => auth.status,
+  (status) => {
+    if (status === 'guest' && auth.expired && dirty()) productDraft.write(owner, { id, values, stocks })
+  },
+  { flush: 'sync' },
+)
 onBeforeRouteLeave(
   () =>
+    !auth.isLoggedIn ||
     !dirty() ||
     confirm({
       title: '還沒存，要離開嗎？',

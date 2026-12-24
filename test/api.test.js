@@ -34,6 +34,11 @@ describe('api', () => {
     await expect(api.delete('/admin/products/1')).resolves.toBeNull()
   })
 
+  it('該有內容的成功回應是空的：不當成功', async () => {
+    fakeServer({ 'GET /cart': () => new Response('', { status: 200 }) })
+    await expect(api.get('/cart')).rejects.toMatchObject({ code: 'SERVER_ERROR' })
+  })
+
   it('不是 JSON 的錯誤頁給一般說明', async () => {
     fakeServer({ 'GET /products': () => new Response('<h1>Bad Gateway</h1>', { status: 502 }) })
     await expect(api.get('/products')).rejects.toMatchObject({ status: 502, code: 'SERVER_ERROR' })
