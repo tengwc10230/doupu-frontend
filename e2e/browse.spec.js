@@ -216,8 +216,7 @@ test('抽豆機：轉輪停下的產地和烘焙度，就是掉出來的那一�
   )
   const buy = machine.getByRole('link', { name: '去買這支' })
   await buy.click()
-  const title = await page.locator('h1').textContent()
-  expect(page.url()).toMatch(new RegExp(`/beans/${stopped[1]}$`))
-  expect(title).toContain(stopped[0])
+  await expect(page).toHaveURL(new RegExp(`/beans/${stopped[1]}$`)) // 等換頁完成
+  await expect(page.locator('h1')).toContainText(stopped[0])
   await expect(page.locator('#main')).toContainText(stopped[2])
 })
