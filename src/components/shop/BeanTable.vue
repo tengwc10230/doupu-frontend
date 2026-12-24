@@ -1,4 +1,5 @@
 <script setup>
+import BeanNotes from '@/components/bean/BeanNotes.vue'
 import DataTable from '@/components/ui/DataTable.vue'
 import BeanThumb from '@/components/bean/BeanThumb.vue'
 import RoastMark from '@/components/bean/RoastMark.vue'
@@ -42,7 +43,7 @@ const columns = [
     <template #cell-process="{ row }"
       ><span class="whitespace-nowrap">{{ PROCESSES[row.process].label }}</span></template
     >
-    <template #cell-notes="{ row }"><span v-for="(note, i) in row.notes" :key="note" class="inline-block">{{ note }}{{ i < row.notes.length - 1 ? '、' : '' }}</span></template>
+    <template #cell-notes="{ row }"><BeanNotes :notes="row.notes" /></template>
     <template v-for="w in ['half_pound', 'one_pound']" :key="w" #[`cell-${w}`]="{ row }">
       <span class="whitespace-nowrap" :class="{ 'text-mo-soft': !variantOf(row, w).stock }"
         >{{ price(variantOf(row, w).price)

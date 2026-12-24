@@ -25,10 +25,27 @@ npm install
 cp .env.example .env   # VITE_API_URL 指向後端
 npm run dev            # http://localhost:5173
 npm test
+npx playwright test   # 用真的瀏覽器走正式網址，見下面
 npm run build
 ```
 
 部署在 Vercel，`VITE_API_URL` 設為 `https://doupu-backend.vercel.app/api`。這個值在建置時寫入，改了要重新部署。
+
+## 瀏覽器測試
+
+`e2e/` 用 Chrome、Safari 引擎（WebKit）、Firefox，以及 iPhone、Android 尺寸，操作真的網站和綠界測試環境。第一次先執行 `npx playwright install webkit firefox`；Chrome 用電腦上安裝的。
+
+| 檔案 | 測什麼 |
+|---|---|
+| `journey` | 挑豆子、註冊、改購物車、付款、看訂單，每種瀏覽器都走完 |
+| `payment` | 驗證碼打錯、付到一半返回、重複付款、取消後才付款 |
+| `browse` | 篩選、排序、換頁、讀取失敗、每種寬度的排版 |
+| `a11y` | 自動無障礙檢查 |
+| `shop-only` | 只用鍵盤、連按、斷線、回應遺失、登入過期、後台增刪改 |
+
+- 只跑一部分：`npx playwright test journey --project=iphone`。
+- 換網址：設定 `E2E_URL` 和 `E2E_API`。
+- 會留下 `e2e-` 開頭的會員和訂單，要清掉就用後端的 `demo:reset`。註冊每個 IP 每小時限 30 次，全部跑一次約用掉 25 次。
 
 ## 目錄
 

@@ -137,7 +137,7 @@ onBeforeUnmount(() => observer?.disconnect())
     cursor: grabbing;
   }
   .blank {
-    @apply h-[600px] w-[78vw] max-w-[372px] flex-none border-r border-paper/30 bg-paper/10 sm:w-[clamp(286px,25.5vw,372px)];
+    @apply h-[600px] w-[calc(100vw-2*var(--spacing-gutter)-10px)] flex-none border-r border-paper/30 bg-paper/10 sm:w-[clamp(286px,25.5vw,372px)];
   }
 }
 </style>

@@ -44,7 +44,7 @@ watch(
 <template>
   <a
     href="#main"
-    class="fixed top-3 left-3 z-50 -translate-y-24 bg-mo px-4 py-2 text-paper focus:translate-y-0"
+    class="z-50 bg-mo px-4 py-2 text-paper not-focus:sr-only focus:fixed focus:top-3 focus:left-3"
     @click.prevent="$refs.main.focus()"
     >跳到主要內容</a
   >

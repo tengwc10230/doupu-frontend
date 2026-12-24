@@ -1,4 +1,5 @@
 <script setup>
+import BeanNotes from '@/components/bean/BeanNotes.vue'
 import { computed } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import BeanPlate from '@/components/bean/BeanPlate.vue'
@@ -63,7 +64,7 @@ const same = computed(() => {
           >{{ near.country }} {{ near.name }}</strong
         >
         <span class="mt-2 block">{{ ROASTS[near.roast].label }}，{{ FLAVORS[near.flavor].label }}</span>
-        <span class="block">{{ near.notes.join('、') }}</span>
+        <span class="block"><BeanNotes :notes="near.notes" /></span>
         <span class="block">{{ price(near.minPrice) }}起</span>
       </span>
     </RouterLink>

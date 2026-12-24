@@ -1,4 +1,5 @@
 <script setup>
+import BeanNotes from '@/components/bean/BeanNotes.vue'
 import { computed } from 'vue'
 import BeanPlate from '@/components/bean/BeanPlate.vue'
 import { useCatalog } from '@/composables/useCatalog'
@@ -24,7 +25,7 @@ const bean = computed(() => beans.value.find(inStock))
         >{{ bean.country }} {{ bean.name }}</strong
       >
       <span class="mt-2 block">{{ ROASTS[bean.roast].label }}，{{ FLAVORS[bean.flavor].label }}</span>
-      <span class="block">{{ bean.notes.join('、') }}</span>
+      <span class="block"><BeanNotes :notes="bean.notes" /></span>
       <span class="block">{{ price(bean.minPrice) }}起</span>
     </span>
   </RouterLink>

@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import BeanNotes from './BeanNotes.vue'
 import BeanPlate from './BeanPlate.vue'
 import RoastMark from './RoastMark.vue'
 import { FLAVORS, PROCESSES, ROASTS, beanTitle } from '@/lib/labels'
@@ -33,7 +34,7 @@ const soldOut = computed(() => !inStock(props.bean))
         {{ FLAVORS[bean.flavor].label
         }}<span class="max-md:hidden">，{{ PROCESSES[bean.process].label }}</span>
       </p>
-      <p class="notes">{{ bean.notes.join('、') }}</p>
+      <p class="notes"><BeanNotes :notes="bean.notes" /></p>
       <p class="price">
         <b>{{ price(bean.minPrice) }}</b> 起
       </p>

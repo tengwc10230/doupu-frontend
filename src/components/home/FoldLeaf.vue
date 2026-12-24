@@ -1,5 +1,6 @@
 <script setup>
 import { useTemplateRef } from 'vue'
+import BeanNotes from '@/components/bean/BeanNotes.vue'
 import RoastMark from '@/components/bean/RoastMark.vue'
 import { usePlate } from '@/composables/usePlate'
 import { plateFields } from '@/press/studio'
@@ -67,7 +68,7 @@ usePlate(canvas, () => ({ type: 'bean', bean: plateFields(props.bean) }), {
           PROCESSES[bean.process].label
         }}
       </p>
-      <p>{{ bean.notes.join('、') }}</p>
+      <p><BeanNotes :notes="bean.notes" /></p>
       <p>
         <b class="text-[19px]">{{ price(bean.minPrice) }}</b> 起
       </p>
@@ -79,8 +80,9 @@ usePlate(canvas, () => ({ type: 'bean', bean: plateFields(props.bean) }), {
 @reference '@/assets/main.css';
 @layer components {
   .leaf {
-    @apply relative w-[78vw] max-w-[372px] flex-none snap-start text-mo sm:w-[clamp(286px,25.5vw,372px)];
-    direction: ltr;
+    /* 手機上旁邊那摺只露出紙邊，不會露出切到一半的字 */
+    @apply relative w-[calc(100vw-2*var(--spacing-gutter)-10px)] flex-none snap-start text-left text-mo sm:w-[clamp(286px,25.5vw,372px)];
+    direction: ltr; /* 外層由右往左排；Safari 的 li 會跟著靠右，所以上面要寫明靠左 */
     container-type: inline-size;
   }
   canvas {

@@ -20,6 +20,8 @@
     "vue-router": "^5.7.6"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-vue": "^6.1.2",
     "@vue/devtools-api": "^8.2.1",

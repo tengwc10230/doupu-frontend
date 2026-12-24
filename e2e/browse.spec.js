@@ -1,0 +1,115 @@
+import { test, expect, noSideScroll } from './kit'
+
+const names = (page) => page.getByRole('main').locator('a[href^="/beans/"]')
+
+test('篩選、排序、換頁、上一頁都對得起來', async ({ page }) => {
+  await page.goto('/beans')
+  await expect(names(page).first()).toBeVisible()
+  await page.getByRole('link', { name: '第 2 頁' }).click()
+  await expect(page).toHaveURL(/page=2/)
+  await expect(page.getByRole('link', { name: '第 2 頁' })).toHaveAttribute('aria-current', 'page')
+  await page.goBack()
+  await expect(page).not.toHaveURL(/page=2/)
+
+  await page.goto('/beans?view=table')
+  for (const [label, sorted] of [
+    ['價格低到高', (a, b) => a - b],
+    ['價格高到低', (a, b) => b - a],
+  ]) {
+    await page.getByLabel('排序').selectOption({ label })
+    await expect(async () => {
+      const text = await page.getByRole('main').locator('table').innerText()
+      const rows = await page.getByRole('main').locator('table tbody tr').allInnerTexts()
+      const prices = rows.map((r) => Number(r.match(/([\d,]+)\s*元/)?.[1].replace(',', '')))
+      expect(prices.length, text.slice(0, 80)).toBeGreaterThan(5)
+      expect(prices).toEqual([...prices].sort(sorted))
+    }).toPass({ timeout: 12_000 })
+  }
+  await page.goto('/beans')
+  await page.getByRole('main').getByText('深焙', { exact: true }).first().click()
+  await expect(page).toHaveURL(/roast=dark/)
+  await page.getByRole('button', { name: '清除條件' }).click()
+  await expect(page).not.toHaveURL(/roast/)
+})
+
+test('查無結果、讀取中、讀取失敗都有說明，失敗後能重試', async ({ page, allow }) => {
+  allow.push(/503|Failed to load resource/)
+  await page.goto('/beans?q=找不到的豆子')
+  await expect(page.getByRole('main')).toContainText('找不到的豆子')
+  let mode = 'slow'
+  await page.route(/\/api\/products/, async (route) => {
+    if (mode === 'slow') await new Promise((r) => setTimeout(r, 1500))
+    if (mode === 'fail')
+      return route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: '{}',
+      })
+    return route.continue().catch(() => {})
+  })
+  await page.goto('/beans', { waitUntil: 'commit' })
+  await expect(page.locator('[aria-busy=true], [role=status]').first()).toBeVisible()
+  await expect(names(page).first()).toBeVisible()
+  mode = 'fail'
+  await page.reload()
+  await expect(page.getByRole('heading', { name: '豆子沒有印出來' })).toBeVisible()
+  mode = 'ok'
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: /再試|重試|重新/ })
+    .click()
+  await expect(names(page).first()).toBeVisible()
+})
+
+test('每一頁在各種寬度都不會左右溢出', async ({ page, member, isMobile }) => {
+  await member.call('POST', '/cart/items', { body: { variantId: 33, quantity: 2 } })
+  const widths = isMobile ? [null] : [320, 768, 1024, 1920]
+  for (const path of [
+    '/',
+    '/beans',
+    '/beans?view=table',
+    '/beans/5',
+    '/cart',
+    '/checkout',
+    '/orders',
+    '/nope',
+  ]) {
+    await page.goto(path)
+    await page.waitForLoadState('networkidle')
+    for (const width of widths) {
+      if (width) await page.setViewportSize({ width, height: 900 })
+      await noSideScroll(page)
+    }
+  }
+})
+
+test('字不會排壞：風味詞不拆成兩行，摺冊的字靠左、不露出切一半的字', async ({ page, isMobile }) => {
+  await page.goto('/beans')
+  await expect(names(page).first()).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  const split = await page
+    .locator('article .notes span span')
+    .evaluateAll((all) =>
+      all
+        .filter((e) => e.offsetHeight > 1.5 * parseFloat(getComputedStyle(e).lineHeight))
+        .map((e) => e.innerText),
+    )
+  expect(split).toEqual([])
+
+  await page.goto('/')
+  // 只移到畫面外的話，手機往下拉過頭時會露出來蓋在字上
+  const skip = await page.getByRole('link', { name: '跳到主要內容' }).boundingBox()
+  expect(skip.width * skip.height).toBeLessThanOrEqual(1)
+  const leaf = page.locator('#new li:not([aria-hidden])')
+  await expect(leaf.first()).toBeVisible()
+  await expect(leaf.first()).toHaveCSS('text-align', 'left')
+  if (!isMobile) return
+  await leaf.first().scrollIntoViewIfNeeded()
+  const cut = await leaf.nth(1).evaluate((li) => {
+    const range = document.createRange()
+    range.selectNodeContents(li.querySelector('.caption'))
+    return [...range.getClientRects()].some((r) => r.width && r.left < innerWidth && r.right > 1)
+  })
+  expect(cut, '旁邊那摺露出切到一半的字').toBe(false)
+})

@@ -1,4 +1,5 @@
 <script setup>
+import BeanNotes from '@/components/bean/BeanNotes.vue'
 import BeanPlate from '@/components/bean/BeanPlate.vue'
 import BeanText from '@/components/bean/BeanText.vue'
 import BuyButtons from '@/components/bean/BuyButtons.vue'
@@ -17,7 +18,7 @@ defineEmits(['added'])
         <BeanText :text="beanTitle(bean)" />
       </h3>
       <p class="mb-3">
-        喝起來有{{ bean.notes.join('、') }}。{{ FLAVORS[bean.flavor].label }}，{{
+        喝起來有<BeanNotes :notes="bean.notes" />。{{ FLAVORS[bean.flavor].label }}，{{
           PROCESSES[bean.process].label
         }}。
         <RouterLink :to="`/beans/${bean.id}`" class="link whitespace-nowrap">看介紹</RouterLink>

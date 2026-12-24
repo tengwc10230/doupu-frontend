@@ -1,4 +1,5 @@
 <script setup>
+import BeanNotes from '@/components/bean/BeanNotes.vue'
 import { computed, reactive } from 'vue'
 import BeanTitle from '@/components/account/BeanTitle.vue'
 import SearchForm from '@/components/admin/SearchForm.vue'
@@ -150,7 +151,7 @@ async function remove(product) {
                 <span class="lg:hidden"
                   >{{ FLAVORS[row.flavor].label }}，{{ PROCESSES[row.process].label
                   }}<span class="md:hidden">。</span></span
-                ><span class="md:max-lg:hidden">{{ row.notes.join('、') }}</span>
+                ><span class="md:max-lg:hidden"><BeanNotes :notes="row.notes" /></span>
               </p>
             </div>
           </div>
