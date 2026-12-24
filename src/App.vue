@@ -29,9 +29,10 @@ useFreshCart(
 
 /** 這一頁現在能不能看。路由守衛只擋訪客，其餘在這裡，登入狀態中途改變也會跟著變。 */
 const gate = computed(() => {
-  if (route.meta.guest && auth.status === 'restoring') return 'restoring'
-  if (!route.meta.member) return 'open'
-  if (auth.status === 'offline') return 'offline'
+  const { guest, member, either } = route.meta
+  if ((guest || either) && auth.status === 'restoring') return 'restoring'
+  if ((member || either) && auth.status === 'offline') return 'offline'
+  if (!member) return 'open'
   if (!auth.isLoggedIn) return 'restoring' // 訪客馬上會被下面帶走，不能說成沒有權限
   return route.meta.admin && !auth.isAdmin ? 'forbidden' : 'open'
 })
@@ -40,7 +41,10 @@ const gate = computed(() => {
 watch(
   () => auth.status,
   (status, before) => {
-    if (status === 'guest' && before !== 'guest' && auth.expired) toast.show('登入已過期，請重新登入。')
+    if (status !== 'guest' || before === 'guest' || !auth.expired) return
+    toast.show('登入已過期，請重新登入。')
+    // 會員的豆子要登入才看得到，不能讓人以為購物車空了
+    if (route.meta.either) router.replace({ name: 'login', query: { redirect: route.fullPath } })
   },
 )
 // 下面兩個看的是「人停在不該停的頁」這個結果，不是變化的那一刻：換頁途中才變的，換完頁也要帶走
@@ -77,7 +81,10 @@ watch(
       />
       <AdminNav v-if="route.meta.admin && gate === 'open'" />
       <!-- 換人登入時整頁重建，不留前一人的資料 -->
-      <RouterView v-if="gate === 'open'" :key="route.meta.member ? auth.user?.id : 'public'" />
+      <RouterView
+        v-if="gate === 'open'"
+        :key="route.meta.member || route.meta.either ? (auth.user?.id ?? 'guest') : 'public'"
+      />
       <LoadingState v-else-if="gate === 'restoring'" label="正在確認登入狀態" />
       <ErrorState
         v-else-if="gate === 'offline'"

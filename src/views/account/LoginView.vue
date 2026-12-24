@@ -9,11 +9,11 @@ import { checkEmail, inFieldWords, only } from '@/components/account/credentials
 import { useForm } from '@/composables/useForm'
 import { useSession } from '@/composables/useSession'
 import { useAuthStore } from '@/stores/auth'
-import { usePendingStore } from '@/stores/pending'
+import { useCartStore } from '@/stores/cart'
 
 const route = useRoute()
 const auth = useAuthStore()
-const pending = usePendingStore()
+const packs = useCartStore().count
 const { login } = useSession()
 const { values, errors, message, saving, form, submit } = useForm(
   { email: '', password: '' },
@@ -44,18 +44,13 @@ const { values, errors, message, saving, form, submit } = useForm(
     </form>
     <p class="mt-8 border-t border-mo pt-4">
       第一次來？<RouterLink
-        v-if="!pending.item"
+        v-if="!packs"
         :to="{ name: 'register', query: route.query }"
         class="link inline-flex min-h-11 items-center"
         >註冊新帳號</RouterLink
-      ><template v-else>先註冊，豆子一樣會加入購物車。</template>
+      ><template v-else>先註冊，購物車會留著。</template>
     </p>
-    <AppButton
-      v-if="pending.item"
-      variant="line"
-      block
-      class="mt-3"
-      :to="{ name: 'register', query: route.query }"
+    <AppButton v-if="packs" variant="line" block class="mt-3" :to="{ name: 'register', query: route.query }"
       >註冊新帳號</AppButton
     >
   </AccountSheet>

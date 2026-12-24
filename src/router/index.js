@@ -7,6 +7,7 @@ import { recoverFromLoadFailure } from './recover'
    - member  要登入
    - admin   要登入而且是管理員（不是的話由 App.vue 顯示「沒有權限」）
    - guest   已登入的人不用看（登入、註冊）
+   - either  訪客和會員都能看，但內容不同，要先確認是誰（購物車）
    - title   分頁標題 */
 const member = (title) => ({ member: true, title })
 const admin = (title) => ({ member: true, admin: true, title })
@@ -42,7 +43,7 @@ const routes = [
     path: '/cart',
     name: 'cart',
     component: () => import('@/views/account/CartView.vue'),
-    meta: member('購物車'),
+    meta: { either: true, title: '購物車' },
   },
   {
     path: '/checkout',

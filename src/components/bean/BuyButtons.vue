@@ -16,6 +16,7 @@ async function buy(v) {
   busy.value = v.id
   const ok = await addToCart({
     variantId: v.id,
+    productId: props.bean.id,
     quantity: 1,
     label: `${beanTitle(props.bean)}，${WEIGHTS[v.weight].label}\u00a01\u00a0包`,
   })

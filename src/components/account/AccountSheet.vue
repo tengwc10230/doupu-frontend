@@ -1,5 +1,5 @@
 <script setup>
-import { usePendingStore } from '@/stores/pending'
+import { useCartStore } from '@/stores/cart'
 import ExLibris from './ExLibris.vue'
 
 /** 登入和註冊共用的版面：書封內頁，一邊是藏書票，一邊是要填的字。 */
@@ -8,7 +8,7 @@ defineProps({
   owner: { type: String, default: '' },
   strip: Boolean, // 手機上也顯示藏書票
 })
-const pending = usePendingStore()
+const packs = useCartStore().count // 登入那一刻會換成會員的購物車，這裡記住進來時的
 </script>
 
 <template>
@@ -19,8 +19,8 @@ const pending = usePendingStore()
           <h1 class="text-[clamp(2.125rem,4.4vw,3.75rem)] leading-tight">{{ title }}</h1>
           <p class="mt-1"><slot name="note" /></p>
         </header>
-        <p v-if="pending.item" class="mt-6 border-l-8 border-huang bg-white px-4 py-3">
-          完成後會加入購物車：<b class="inline-block">{{ pending.item.label }}</b>
+        <p v-if="packs" class="mt-6 border-l-8 border-huang bg-white px-4 py-3">
+          購物車裡的 {{ packs }} 包，{{ title }}後會一起帶過去。
         </p>
         <ExLibris v-if="strip" :name="owner" class="mt-6 md:hidden" />
         <div class="mt-7 max-w-[34rem]"><slot /></div>
