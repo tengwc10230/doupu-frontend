@@ -320,6 +320,26 @@ describe('結帳頁', () => {
     expect(button('回購物車修改').getAttribute('href')).toBe('/cart')
   })
 
+  it.each(['POST /orders', 'POST /orders/5/payments'])(
+    '%s 還沒回來就去逛別頁：不拉去綠界，說訂單在哪裡付款',
+    async (slow) => {
+      const answer = deferred()
+      const reply = server.routes[slow]
+      server.routes[slow] = () => answer.promise
+      const router = await open('/checkout')
+      await fill(good)
+      await submit()
+      await router.push('/nope')
+      await settle()
+      answer.resolve(reply())
+      await settle()
+      expect(sentForms).toEqual([])
+      expect(router.currentRoute.value.path).toBe('/nope')
+      expect(document.body.textContent).toContain('訂單 261224ABCDEF 已建立，還沒付款')
+      expect(document.querySelector('a[href="/orders/5"]')).toBeTruthy()
+    },
+  )
+
   it('訂單建立了但付款沒開始：到訂單頁，可以再付', async () => {
     server.routes['POST /orders/5/payments'] = () => fail(500, 'INTERNAL_ERROR')
     const router = await open('/checkout')

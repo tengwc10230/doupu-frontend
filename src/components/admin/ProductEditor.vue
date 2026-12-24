@@ -64,6 +64,7 @@ const { values, errors, message, saving, form, submit } = useForm(kept?.values ?
       ? await api.put(`/admin/products/${id}`, input)
       : await api.post('/admin/products', input)
     saved = JSON.stringify(values)
+    productDraft.clear()
     toast.success(
       `${beanTitle(product)}，${id ? '已儲存' : product.active ? '已新增並上架' : '已新增，還沒上架'}。`,
       {
@@ -79,7 +80,7 @@ const { values, errors, message, saving, form, submit } = useForm(kept?.values ?
   },
 })
 
-if (kept) message.value = '登入過期前改的內容還在，還沒存。確認後請再存一次。'
+if (kept) message.value = '登出前改的內容還在，還沒存。確認後請再存一次。'
 
 /** 編輯期間賣掉了：換成最新庫存請店主重填，其他改過的欄位都留著 */
 async function rereadStock() {
@@ -108,11 +109,14 @@ function leave() {
 }
 
 const dirty = () => JSON.stringify(values) !== saved
-// 登入過期會馬上離開這一頁，先把改到一半的收好，登入回來再放回去
+// 登入過期、別的分頁登出或換人，都會馬上離開這一頁：先把改到一半的收好，登入回來再放回去
 watch(
   () => auth.status,
   (status) => {
-    if (status === 'guest' && auth.expired && dirty()) productDraft.write(owner, { id, values, stocks })
+    if (status === 'member' || !dirty()) return
+    productDraft.write(owner, { id, values, stocks })
+    if (status === 'guest' && !auth.expired)
+      toast.show('已登出。改到一半的內容先收著，30 分鐘內在這個分頁登入，再打開同一頁就會回來。')
   },
   { flush: 'sync' },
 )

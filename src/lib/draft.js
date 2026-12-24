@@ -4,7 +4,8 @@ const KEEP = 30 * 60 * 1000
 
 /**
  * 填到一半的表單，登入過期再回來時不用重填。
- * 只存在這個分頁、最多 30 分鐘，而且綁定會員：別人來讀就直接丟掉。登出時清掉（stores/cart.js）。
+ * 只存在這個分頁、最多 30 分鐘，而且綁定會員：別人來讀就直接丟掉。
+ * 登出時清掉有個資的（stores/cart.js）；商品內容不是個資，留著等店主回來。
  */
 function draft(key) {
   const clear = () => session.write(key, null)

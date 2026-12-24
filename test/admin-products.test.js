@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { blankProduct, checkProduct } from '@/components/admin/productForm'
+import { useAuthStore } from '@/stores/auth'
 import { cartOf, deferred, fail, fakeServer, json, member } from './helpers'
 import { alerts, button, errorOf, field, fill, press, settle, submit, text, visit } from './page'
 
@@ -228,6 +229,25 @@ describe('編輯商品', () => {
     await open('/admin/products/7/edit')
     expect(field('介紹').value).toBe('改過的介紹')
     expect(alerts()).toContain('還沒存')
+  })
+
+  it('編輯到一半在別的分頁登出：說內容有收著，登入回來還在', async () => {
+    await open('/admin/products/7/edit')
+    useAuthStore().followOtherTabs()
+    await fill({ 介紹: '改過的介紹' })
+    localStorage.removeItem('doupu.token')
+    window.dispatchEvent(new StorageEvent('storage', { key: 'doupu.token' }))
+    await settle()
+    expect(document.body.textContent).toContain('改到一半的內容先收著')
+    await open('/admin/products/7/edit')
+    expect(field('介紹').value).toBe('改過的介紹')
+    expect(alerts()).toContain('還沒存')
+  })
+
+  it('風味太長：錯誤訊息只引用開頭，不整串照抄', () => {
+    const { notes } = checkProduct({ ...blankProduct(), notes: 'W'.repeat(10000) })
+    expect(notes).toContain('最多 12 個字')
+    expect(notes.length).toBeLessThan(50)
   })
 
   it('改了沒存就離開會先問', async () => {

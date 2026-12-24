@@ -31,7 +31,8 @@ const router = useRouter()
 const auth = useAuthStore()
 const cart = useCartStore()
 const toast = useToastStore()
-const { pay } = usePayment()
+const { pay, left } = usePayment()
+const owner = auth.user.id
 
 if (cart.status !== 'loading') cart.load()
 
@@ -124,11 +125,18 @@ async function onError(e) {
 /** 訂單已經在了，付款沒開始就到訂單頁，那裡可以再付 */
 async function goPay() {
   const path = `/orders/${placed.value.id}`
+  // 送出後就去逛別頁的人不拉走，告訴他訂單在哪裡付款
+  const tell = () =>
+    auth.user?.id === owner &&
+    toast.show(`訂單 ${placed.value.number} 已建立，還沒付款。`, { action: { label: '去付款', to: path } })
+  if (left.value) return tell()
   try {
     await pay(placed.value.id)
+    if (left.value) return tell()
     // 從綠界按上一頁時，回到訂單而不是已經送出的結帳頁
     history.replaceState(history.state, '', path)
   } catch (e) {
+    if (left.value) return tell()
     toast.error(`訂單已建立，但沒有開始付款：${e.message}`)
     await router.replace(path)
   }

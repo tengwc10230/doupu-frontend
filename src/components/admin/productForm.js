@@ -60,7 +60,7 @@ export function checkProduct(v) {
       : notes.length > 5
         ? `最多 5 個，現在有 ${notes.length} 個`
         : notes.some((n) => n.length > 12)
-          ? `「${notes.find((n) => n.length > 12)}」太長，一個最多 12 個字`
+          ? `「${notes.find((n) => n.length > 12).slice(0, 12)}…」太長，一個最多 12 個字`
           : '',
     description: v.description.trim() ? tooLong(v.description, 1000) : '必填',
   }
