@@ -115,15 +115,19 @@ test('字不會排壞：風味詞不拆成兩行，摺冊的字靠左、不露�
 })
 
 test('字型一次換好：主要頁面只下載兩個字型檔', async ({ page }) => {
+  const files = new Set() // 後面幾頁會用快取，不一定再下載，所以合起來看
   for (const path of ['/', '/beans', '/beans/17', '/login']) {
     await page.goto(path)
     await page.waitForLoadState('networkidle')
-    const fonts = await page.evaluate(() => {
-      const files = performance.getEntriesByType('resource').filter((r) => /woff2/.test(r.name))
-      return [...new Set(files.map((r) => r.name.split('/').pop()))]
-    })
-    expect(fonts.map((name) => name.split('-')[0]).sort(), path).toEqual(['display', 'text'])
+    const names = await page.evaluate(() =>
+      performance
+        .getEntriesByType('resource')
+        .filter((r) => /woff2/.test(r.name))
+        .map((r) => r.name.split('/').pop()),
+    )
+    names.forEach((name) => files.add(name.split('-')[0]))
   }
+  expect([...files].sort()).toEqual(['display', 'text'])
 })
 
 // 頁面還在下載就離開，瀏覽器會取消下載；曾經因此自動重整，把人拉回上一頁
