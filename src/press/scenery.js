@@ -254,7 +254,12 @@ export function cloud(P, x, y, len, u, seed) {
       x0 = x + (len - l) * r(),
       yy = y + i * 9 * u,
       t = 5.2 * u
-    body.roundRect(x0, yy, l, t * 1.9, t)
+    // 兩端半圓的長條；不用 roundRect，Firefox 111 以前沒有
+    const r = Math.min(t * 1.9, l) / 2
+    body.moveTo(x0 + l - r, yy)
+    body.arc(x0 + l - r, yy + r, r, -Math.PI / 2, Math.PI / 2)
+    body.arc(x0 + r, yy + r, r, Math.PI / 2, Math.PI * 1.5)
+    body.closePath()
     line.moveTo(x0 + t, yy + t * 1.9)
     line.lineTo(x0 + l - t, yy + t * 1.9)
     line.moveTo(x0 + l * 0.2, yy + t * 1.25)
