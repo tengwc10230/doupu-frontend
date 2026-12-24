@@ -42,6 +42,11 @@ function set(n) {
 }
 // 中文輸入法常打出全形數字，先轉成半形
 const typed = () => set(Number(text.value.normalize('NFKC').trim() || NaN))
+function onFocus({ target }) {
+  target.select()
+  // Safari 用 Tab 移到這裡時不理會 scroll-padding，會被手機購買列蓋住
+  target.scrollIntoView?.({ block: 'nearest' })
+}
 </script>
 
 <template>
@@ -64,7 +69,7 @@ const typed = () => set(Number(text.value.normalize('NFKC').trim() || NaN))
         @change="typed"
         @keydown.up.prevent="set(model + 1)"
         @keydown.down.prevent="set(model - 1)"
-        @focus="$event.target.select()"
+        @focus="onFocus"
       />
       <button type="button" aria-label="增加一包" :disabled="disabled || atMax" @click="set(model + 1)">
         <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h10M6 1v10" /></svg>

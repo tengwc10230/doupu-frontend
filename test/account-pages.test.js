@@ -234,6 +234,21 @@ describe('購物車頁', () => {
     expect(server.count('DELETE /cart/items/2')).toBe(1)
   })
 
+  it('剛移除一樣就去按別處的移除：馬上算數', async () => {
+    const other = line(2, 1, { product: { ...bean, id: 4, name: '尼耶利' } })
+    server.routes['GET /cart'] = () => json(200, cartOf(line(1, 2), other))
+    server.routes['DELETE /cart/items/1'] = () => json(200, cartOf(other))
+    server.routes['DELETE /cart/items/2'] = () => json(200, cartOf())
+    await visit('/cart', { token: 'T1' })
+    const click = async (name, clientY) => {
+      button(name).dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 300, clientY }))
+      await settle()
+    }
+    await click('移除 肯亞 涅里｜淺焙，半磅', 100)
+    await click('移除 肯亞 尼耶利｜淺焙，半磅', 260)
+    expect(server.count('DELETE /cart/items/2')).toBe(1)
+  })
+
   it('移除後可以放回去', async () => {
     await visit('/cart', { token: 'T1' })
     server.routes['DELETE /cart/items/1'] = () => json(200, cartOf())

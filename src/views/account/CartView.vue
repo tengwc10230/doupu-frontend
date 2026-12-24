@@ -93,14 +93,15 @@ async function setQuantity(item, quantity) {
 }
 
 // 移除後下一樣會補到同一個位置，連點的第二下不能算數
-let removedAt = -Infinity
-async function remove(item) {
-  if (performance.now() - removedAt < 600) return
+let last = { at: -Infinity }
+async function remove(item, { clientX: x, clientY: y }) {
+  const again = performance.now() - last.at < 600 && Math.hypot(x - last.x, y - last.y) < 24
+  if (again) return
   delete errors[item.id]
   removing.add(item.variantId)
   try {
     await cart.remove(item.id)
-    removedAt = performance.now()
+    last = { at: performance.now(), x, y }
     list.value?.focus()
     toast.show(`已移除 ${label(item)}。`, { action: { label: '放回去', run: () => putBack(item) } })
   } catch (e) {
@@ -159,7 +160,7 @@ async function putBack(item) {
           :item="item"
           :error="errors[item.id]"
           @quantity="setQuantity(item, $event)"
-          @remove="remove(item)"
+          @remove="remove(item, $event)"
         />
       </ul>
       <template #stub>

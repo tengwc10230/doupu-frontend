@@ -11,7 +11,7 @@ const isCurrent = (to) => route.path.startsWith(to)
 </script>
 
 <template>
-  <nav aria-label="後台" class="on-ink bg-mo text-paper">
+  <nav data-under-header aria-label="後台" class="on-ink bg-mo text-paper">
     <div class="flex min-h-12 items-center gap-6 px-gutter">
       <span class="font-display font-black">後台</span>
       <RouterLink v-for="l in links" :key="l.to" :to="l.to" :class="{ current: isCurrent(l.to) }">{{

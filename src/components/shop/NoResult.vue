@@ -44,7 +44,10 @@ const same = computed(() => {
     <div class="py-10 md:py-16 md:pr-12">
       <h2 class="text-[clamp(1.75rem,3.4vw,2.875rem)] leading-snug">{{ asked }}</h2>
       <p class="mt-3 max-w-[28em]">
-        <template v-if="filters.q">可以搜產地「衣索比亞」或味道「焦糖」，也可以從喝起來的感覺挑：</template>
+        <template v-if="filters.q && !wordsOnly">換個字，或拿掉幾個條件再找找看。</template>
+        <template v-else-if="filters.q"
+          >可以搜產地「衣索比亞」或味道「焦糖」，也可以從喝起來的感覺挑：</template
+        >
         <template v-else>這個組合少見，不是你找錯。烘焙度往旁邊移一格，味道通常還很接近。</template>
       </p>
       <div class="mt-7 flex flex-wrap gap-3">

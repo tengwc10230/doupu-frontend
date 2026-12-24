@@ -63,7 +63,7 @@ const problem = computed(() => {
         type="button"
         class="drop link"
         :aria-label="`移除 ${title}，${WEIGHTS[item.weight].label}`"
-        @click="$emit('remove')"
+        @click="$emit('remove', $event)"
       >
         移除
       </button>

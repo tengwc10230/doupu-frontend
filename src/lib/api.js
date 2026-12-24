@@ -68,13 +68,13 @@ async function request(method, path, { query, body, headers, signal, auth = true
 
   // 帶著 token 卻被拒絕：這個 token 失效了。送出後已經換人登入的話就不管。
   if (res.status === 401 && token && token === session.getToken()) session.onExpired()
-  throw new ApiError(
-    res.status,
-    data?.error ?? {
-      code: 'SERVER_ERROR',
-      message: res.status === 429 ? '操作太頻繁了，請稍後再試。' : '伺服器出了問題，請稍後再試。',
-    },
-  )
+  const error = data?.error ?? {
+    code: 'SERVER_ERROR',
+    message: res.status === 429 ? '操作太頻繁了，請稍後再試。' : '伺服器出了問題，請稍後再試。',
+  }
+  // 伺服器出錯時，畫面常在後面再接一句，所以一定要有句號
+  if (res.status >= 500) error.message = error.message.replace(/。?$/, '。')
+  throw new ApiError(res.status, error)
 }
 
 export const api = {
