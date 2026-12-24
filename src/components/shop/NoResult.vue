@@ -40,7 +40,7 @@ const same = computed(() => {
 </script>
 
 <template>
-  <section class="grid border-b-4 border-mo md:grid-cols-2">
+  <section class="grid grid-cols-[minmax(0,1fr)] border-b-4 border-mo md:grid-cols-2">
     <div class="py-10 md:py-16 md:pr-12">
       <h2 class="text-[clamp(1.75rem,3.4vw,2.875rem)] leading-snug">{{ asked }}</h2>
       <p class="mt-3 max-w-[28em]">

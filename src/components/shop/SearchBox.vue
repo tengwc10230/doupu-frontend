@@ -17,7 +17,11 @@ function submit() {
 </script>
 
 <template>
-  <form role="search" class="flex border-b-2 border-mo focus-within:bg-white" @submit.prevent="submit">
+  <form
+    role="search"
+    class="flex border-b-2 border-mo focus-within:bg-white has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-mo"
+    @submit.prevent="submit"
+  >
     <label for="bean-search" class="sr-only">搜尋豆子</label>
     <input
       id="bean-search"

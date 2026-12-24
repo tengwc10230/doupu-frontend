@@ -1,6 +1,7 @@
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/lib/api'
+import { pageOf } from './useBeanFilters'
 
 const PAGE_SIZE = 12
 
@@ -20,7 +21,7 @@ export function usePagedList(path, keys = [], allowed = {}) {
   const one = (v) => [v].flat()[0] || undefined
   const valid = (k, v) => (allowed[k]?.includes(v) === false ? undefined : v)
   const filters = computed(() => Object.fromEntries(keys.map((k) => [k, valid(k, one(route.query[k]))])))
-  const page = computed(() => Math.max(1, Math.trunc(Number(one(route.query.page))) || 1))
+  const page = computed(() => pageOf(one(route.query.page)))
 
   async function load() {
     current?.abort()

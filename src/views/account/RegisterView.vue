@@ -7,6 +7,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import FormField from '@/components/ui/FormField.vue'
 import { checkEmail, inFieldWords, only } from '@/components/account/credentials'
 import { useForm } from '@/composables/useForm'
+import { tooLong } from '@/lib/tooLong'
 import { useSession } from '@/composables/useSession'
 
 const route = useRoute()
@@ -16,9 +17,14 @@ const { values, errors, message, saving, form, submit } = useForm(
   {
     check: (v) =>
       only({
-        name: v.name.trim() ? '' : '請填名字',
-        email: checkEmail(v.email),
-        password: v.password.length >= 8 ? '' : '密碼至少要 8 個字',
+        name: v.name.trim() ? tooLong(v.name, 50) : '請填名字',
+        email: checkEmail(v.email) || tooLong(v.email, 254),
+        password:
+          v.password.length < 8
+            ? '密碼至少要 8 個字'
+            : v.password.length > 128
+              ? `密碼最多 128 個字，現在有 ${v.password.length} 個`
+              : '',
       }),
     send: (v) => register({ ...v }),
     onError: (e) => {
@@ -37,19 +43,17 @@ const { values, errors, message, saving, form, submit } = useForm(
     </p>
     <form ref="form" novalidate class="grid gap-5" @submit.prevent="submit">
       <InlineAlert :message="message" class="empty:hidden" />
-      <FormField v-model="values.name" label="名字" autocomplete="name" maxlength="50" :error="errors.name" />
+      <FormField v-model="values.name" label="名字" autocomplete="name" :error="errors.name" />
       <FormField
         v-model="values.email"
         label="電子郵件"
         type="email"
         autocomplete="username"
-        maxlength="254"
         :error="errors.email"
       />
       <PasswordField
         v-model="values.password"
         autocomplete="new-password"
-        maxlength="128"
         :hint="errors.password ? '' : '至少 8 個字'"
         :error="errors.password"
       />

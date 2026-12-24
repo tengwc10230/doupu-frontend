@@ -69,8 +69,10 @@ const spot = useTemplateRef('spot') // 頁內的購買按鈕，售完時是售�
 const bar = useTemplateRef('bar')
 const barShown = ref(false)
 let observer
+const root = document.documentElement.style
 function observe() {
   observer?.disconnect()
+  root.setProperty('--buy-bar', `${bar.value.offsetHeight}px`) // 桌機沒有這一列，高度是 0
   // 扣掉固定列的高度：頁內按鈕從固定列後面露出來的那一刻才換手
   observer = new IntersectionObserver(([e]) => (barShown.value = !e.isIntersecting), {
     rootMargin: `0px 0px -${bar.value.offsetHeight}px`,
@@ -84,6 +86,7 @@ onMounted(() => {
 watch(() => !weight.value, observe, { flush: 'post' })
 onBeforeUnmount(() => {
   observer?.disconnect()
+  root.removeProperty('--buy-bar')
   removeEventListener('resize', observe)
 })
 </script>

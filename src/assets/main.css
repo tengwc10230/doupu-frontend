@@ -48,6 +48,8 @@
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
     scroll-padding-top: 16px;
+    /* 手機商品頁底部有固定購買列（PurchaseForm），頁尾和鍵盤焦點都要讓開它 */
+    scroll-padding-bottom: calc(16px + var(--buy-bar, 0px));
   }
   body {
     background: var(--color-paper);
@@ -57,6 +59,8 @@
     /* 內文字型只有一個字重，不讓瀏覽器假造粗體 */
     font-synthesis: none;
     overflow-x: clip;
+    overflow-wrap: break-word; /* 沒有空格的長網址、英文，不把頁面撐寬 */
+    padding-bottom: var(--buy-bar, 0);
   }
   @media (width >= 48rem) {
     body {

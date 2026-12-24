@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { cartOf, fakeServer, json, member } from './helpers'
 import { settle, visit } from './page'
+import { pageOf } from '@/composables/useBeanFilters'
 
 const bean = (stock) => ({
   id: 1,
@@ -126,6 +127,18 @@ it('字級都用相對單位，客人把瀏覽器字型調大才會跟著變大'
   )
   expect(Object.keys(files).length).toBeGreaterThan(30)
   expect(fixed).toEqual([])
+})
+
+it('編號 0 也說找不到，不會一直讀取', async () => {
+  server.routes['GET /products/0'] = () => json(404, { error: { code: 'NOT_FOUND', message: '找不到' } })
+  await visit('/beans/0')
+  expect(document.querySelector('#main').textContent).toContain('這支豆子不在架上')
+})
+
+it('網址頁碼大到離譜也看得懂', () => {
+  expect(['99999999999999999999', '1e30', '-5', 'abc', '3', undefined].map(pageOf)).toEqual([
+    1e6, 1e6, 1, 1, 3, 1,
+  ])
 })
 
 describe('分頁', () => {

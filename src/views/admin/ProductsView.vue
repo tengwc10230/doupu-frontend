@@ -110,7 +110,7 @@ async function remove(product) {
     </PageHeader>
 
     <div class="grid items-end gap-4 py-6 md:grid-cols-[minmax(0,26rem)_minmax(0,22rem)] md:justify-between">
-      <SearchForm v-model="q" hint="產地、豆名、風味或介紹" />
+      <SearchForm v-model="q" hint="產地、豆名、風味" />
       <ChoiceGroup
         v-model="active"
         legend="狀態"

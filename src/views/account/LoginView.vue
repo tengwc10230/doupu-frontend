@@ -37,7 +37,6 @@ const { values, errors, message, saving, form, submit } = useForm(
         label="電子郵件"
         type="email"
         autocomplete="username"
-        maxlength="254"
         :error="errors.email"
       />
       <PasswordField v-model="values.password" autocomplete="current-password" :error="errors.password" />

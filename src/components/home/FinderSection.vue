@@ -81,7 +81,7 @@ function choose(bean) {
                 :key="f.value"
                 :class="{ hatched: status === 'ready' && !cell(r, f).length }"
               >
-                <div v-if="cell(r, f).length" class="flex h-full flex-col">
+                <div v-if="cell(r, f).length" class="cell">
                   <button
                     v-for="b in cell(r, f).slice(0, 2)"
                     :key="b.id"
@@ -139,6 +139,10 @@ function choose(bean) {
   }
   tbody td {
     @apply h-[150px] md:h-[164px];
+  }
+  /* 用最小高度而不是 100%：Firefox 的格子不會跟著 100% 高的內容長高，字會疊在一起 */
+  .cell {
+    @apply flex min-h-[150px] flex-col md:min-h-[164px];
   }
   .pick {
     @apply block min-h-14 w-full px-2 py-1.5 text-left leading-tight transition-colors duration-150 hover:bg-[#ffd65c] md:px-3.5;

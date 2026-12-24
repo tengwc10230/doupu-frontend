@@ -1,7 +1,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { ApiError, api } from '@/lib/api'
-import { checkoutDraft, productDraft } from '@/lib/draft'
+import { cartSeen, checkoutDraft, productDraft } from '@/lib/draft'
 import { local } from '@/lib/storage'
 import { useAuthStore } from './auth'
 
@@ -164,7 +164,7 @@ export const useCartStore = defineStore('cart', () => {
     () => auth.user?.id,
     (id) => {
       // 登出；過期的話要留著
-      if (!auth.token && !auth.expired) [checkoutDraft, productDraft].forEach((d) => d.clear())
+      if (!auth.token && !auth.expired) [checkoutDraft, productDraft, cartSeen].forEach((d) => d.clear())
       reset()
       if (id) load()
     },

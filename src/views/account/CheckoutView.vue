@@ -18,7 +18,8 @@ import { useForm } from '@/composables/useForm'
 import { useFreshCart } from '@/composables/useFreshCart'
 import { usePayment } from '@/composables/usePayment'
 import { api } from '@/lib/api'
-import { checkoutDraft } from '@/lib/draft'
+import { cartSeen, checkoutDraft } from '@/lib/draft'
+import { tooLong } from '@/lib/tooLong'
 import { price } from '@/lib/format'
 import { WEIGHTS } from '@/lib/labels'
 import { only } from '@/components/account/credentials'
@@ -51,9 +52,9 @@ const { values, errors, message, saving, form, submit } = useForm(
   {
     check: (v) =>
       only({
-        name: v.name.trim() ? '' : '請填收件人',
+        name: v.name.trim() ? tooLong(v.name, 50) : '請填收件人',
         phone: /^09\d{8}$/.test(cleanPhone(v.phone)) ? '' : '請填 09 開頭的 10 碼手機號碼',
-        address: v.address.trim().length >= 5 ? '' : '請填完整地址，至少 5 個字',
+        address: v.address.trim().length >= 5 ? tooLong(v.address, 200) : '請填完整地址，至少 5 個字',
       }),
     send: async (v) => {
       if (!cart.canCheckout && !unsure.value) return
@@ -74,6 +75,7 @@ const { values, errors, message, saving, form, submit } = useForm(
         { headers: { 'Idempotency-Key': key } },
       )
       checkoutDraft.clear()
+      cartSeen.clear() // 豆子到訂單裡去了，不用說它們不見
       cart.load()
       await goPay()
     },

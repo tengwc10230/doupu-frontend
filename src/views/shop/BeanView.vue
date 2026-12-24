@@ -19,7 +19,7 @@ import { setTitle } from '@/router'
 const route = useRoute()
 const id = computed(() => (route.name === 'bean' ? Number(route.params.id) : null))
 const { data, error, loading, reload } = useRequest(() =>
-  id.value ? { path: `/products/${id.value}` } : null,
+  id.value !== null ? { path: `/products/${id.value}` } : null,
 )
 // 換到另一支時，上一支的資料先不要留在畫面上
 const bean = computed(() => (data.value?.id === id.value ? data.value : null))

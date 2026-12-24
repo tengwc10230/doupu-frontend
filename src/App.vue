@@ -21,10 +21,10 @@ const auth = useAuthStore()
 const toast = useToastStore()
 const { afterLogin } = useSession()
 
-// 別的分頁改了購物車，頁首的包數要跟著變；這兩頁自己會讀，也要說明差異
+// 別的分頁改了購物車，頁首的包數要跟著變；結帳頁自己會讀
 useFreshCart(
   () => {},
-  () => ['cart', 'checkout'].includes(route.name),
+  () => route.name === 'checkout',
 )
 
 /** 這一頁現在能不能看。路由守衛只擋訪客，其餘在這裡，登入狀態中途改變也會跟著變。 */

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import BeanTitle from '@/components/account/BeanTitle.vue'
-import { itemLabel as label } from '@/components/account/cartChanges'
+import { cartChanges, itemLabel as label } from '@/components/account/cartChanges'
 import CartLine from '@/components/account/CartLine.vue'
 import NewestBean from '@/components/account/NewestBean.vue'
 import TearSheet from '@/components/account/TearSheet.vue'
@@ -10,8 +10,8 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
-import { useFreshCart } from '@/composables/useFreshCart'
 import { api } from '@/lib/api'
+import { cartSeen } from '@/lib/draft'
 import { formatDate, price } from '@/lib/format'
 import { WEIGHTS } from '@/lib/labels'
 import { useAuthStore } from '@/stores/auth'
@@ -26,11 +26,28 @@ const list = ref(null)
 
 if (cart.status !== 'loading') cart.load() // 價格和庫存可能變了
 
-// 數量看得到；豆子不見、價格變了要說
-useFreshCart(({ gone, repriced }) => {
-  const news = [...gone, ...repriced].join('')
-  if (news) toast.show(news)
-})
+// 不管是按加減、重新整理還是切回分頁才發現的，豆子不見或價格變了都要說；數量自己看得到
+const owner = auth.user.id
+const removing = new Set() // 自己按移除的不用說
+let seen = cartSeen.read(owner)
+watch(
+  () => cart.status === 'ready' && cart.items,
+  (items) => {
+    if (!items || auth.user?.id !== owner) return
+    if (seen) {
+      const { gone, repriced } = cartChanges(
+        seen.filter((i) => !removing.has(i.variantId)),
+        items,
+      )
+      const why = gone.length ? '可能是店家刪除了、在別處移除了，或剛才已經下單。' : ''
+      const news = [...gone, why, ...repriced].join('')
+      if (news) toast.show(news, { duration: 10_000 })
+    }
+    seen = items
+    cartSeen.write(owner, items)
+  },
+  { immediate: true, flush: 'sync' },
+)
 
 // 從綠界退回來的人會以為豆子不見了
 const unpaid = ref(null)
@@ -55,14 +72,15 @@ function explain(item, text) {
   else toast.error(text)
 }
 
-const gone = (item) => `${label(item)}已經不在購物車裡，可能剛才下單了，或在別的分頁移除了。`
+/** 那一項已經不在了，上面已經說過 */
+const vanished = (e, item) => e.status === 404 && !cart.items.some((i) => i.id === item.id)
 
 async function setQuantity(item, quantity) {
   delete errors[item.id]
   try {
     await cart.setQuantity(item.id, quantity)
   } catch (e) {
-    if (e.status === 404) return explain(item, gone(item))
+    if (vanished(e, item)) return
     const now = cart.items.find((i) => i.id === item.id)?.quantity
     if (now && e.code === 'CHANGED_ELSEWHERE')
       return explain(item, `${e.message}，現在是 ${now} 包。還要改的話，請再按一次。`)
@@ -75,13 +93,16 @@ async function setQuantity(item, quantity) {
 
 async function remove(item) {
   delete errors[item.id]
+  removing.add(item.variantId)
   try {
     await cart.remove(item.id)
     list.value?.focus()
     toast.show(`已移除 ${label(item)}。`, { action: { label: '放回去', run: () => putBack(item) } })
   } catch (e) {
-    if (e.status === 404) return explain(item, gone(item))
+    if (vanished(e, item)) return
     explain(item, `沒有移除：${e.message}`)
+  } finally {
+    removing.delete(item.variantId)
   }
 }
 

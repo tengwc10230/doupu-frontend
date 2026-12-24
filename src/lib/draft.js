@@ -26,3 +26,5 @@ function draft(key) {
 
 export const checkoutDraft = draft('doupu.checkout')
 export const productDraft = draft('doupu.product')
+/** 客人上次在購物車頁看到的內容，重新整理後才說得出哪裡變了 */
+export const cartSeen = draft('doupu.seen')

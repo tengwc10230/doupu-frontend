@@ -85,6 +85,15 @@ describe('註冊頁', () => {
     expect(server.count('POST /auth/register')).toBe(0)
   })
 
+  it('密碼太長：說明上限，不靜靜截短', async () => {
+    await visit('/register')
+    await fill({ ...good, 密碼: 'x'.repeat(130) })
+    expect(field('密碼').hasAttribute('maxlength')).toBe(false)
+    await submit()
+    expect(errorOf('密碼')).toContain('最多 128 個字，現在有 130 個')
+    expect(server.count('POST /auth/register')).toBe(0)
+  })
+
   it('藏書票跟著名字變', async () => {
     await visit('/register')
     await fill({ 名字: '林小滿' })
@@ -217,8 +226,24 @@ describe('購物車頁', () => {
     server.routes['GET /cart'] = () => json(200, cartOf())
     server.routes['GET /orders?page=1&pageSize=5'] = () => json(200, { items: [] })
     await press('增加一包')
-    expect(document.body.textContent).toContain('已經不在購物車裡，可能剛才下單了')
+    expect(document.body.textContent).toContain('已經不在購物車裡了。可能是店家刪除了')
     expect(document.body.textContent).not.toContain('訊息:NOT_FOUND')
+  })
+
+  it('重新整理才發現豆子被刪、價格變了：也要說；自己移除的不說', async () => {
+    const other = { ...bean, id: 4, name: '尼耶利' }
+    server.routes['GET /cart'] = () => json(200, cartOf(line(1, 2), line(2, 1, { product: other })))
+    await visit('/cart', { token: 'T1' })
+    server.routes['GET /cart'] = () => json(200, cartOf(line(1, 2, { price: 999 })))
+    await visit('/cart', { token: 'T1' })
+    expect(document.body.textContent).toContain('尼耶利｜淺焙，半磅」已經不在購物車裡')
+    expect(document.body.textContent).toContain('價格從 100 元變成 999 元')
+    server.routes['DELETE /cart/items/1'] = () => json(200, cartOf())
+    server.routes['GET /orders?page=1&pageSize=5'] = () => json(200, { items: [] })
+    await visit('/cart', { token: 'T1' })
+    await press('移除 肯亞 涅里｜淺焙，半磅')
+    expect(document.body.textContent).toContain('已移除')
+    expect(document.body.textContent).not.toContain('已經不在購物車裡')
   })
 
   it('空的購物車：有還沒付款的訂單就指路', async () => {

@@ -1,4 +1,5 @@
 /* 商品表單的資料轉換：畫面上一格一個值，後端要的是巢狀的商品 */
+import { tooLong } from '@/lib/tooLong'
 import { ROASTS, WEIGHTS } from '@/lib/labels'
 
 export const MAX_STOCK = 1_000_000 // 和 API 合約一致
@@ -52,8 +53,8 @@ function checkNumber(value, min, max) {
 export function checkProduct(v) {
   const notes = splitNotes(v.notes)
   const errors = {
-    country: v.country.trim() ? '' : '必填',
-    name: v.name.trim() ? '' : '必填',
+    country: v.country.trim() ? tooLong(v.country, 30) : '必填',
+    name: v.name.trim() ? tooLong(v.name, 50) : '必填',
     notes: !notes.length
       ? '至少寫一個'
       : notes.length > 5
@@ -61,7 +62,7 @@ export function checkProduct(v) {
         : notes.some((n) => n.length > 12)
           ? `「${notes.find((n) => n.length > 12)}」太長，一個最多 12 個字`
           : '',
-    description: v.description.trim() ? '' : '必填',
+    description: v.description.trim() ? tooLong(v.description, 1000) : '必填',
   }
   for (const w of SIZES) {
     errors[`price_${w}`] = checkNumber(v[`price_${w}`], 1, 100000)

@@ -155,14 +155,8 @@ const submitLabel = computed(() =>
       <InlineAlert :message="message" class="mt-6 empty:hidden" />
       <FormSection title="品名" note="國家＋豆名｜烘焙度">
         <div class="grid gap-5 sm:grid-cols-2">
-          <FormField
-            v-model="values.country"
-            label="產地"
-            maxlength="30"
-            :list="countries"
-            :error="errors.country"
-          />
-          <FormField v-model="values.name" label="豆名" maxlength="50" :error="errors.name" />
+          <FormField v-model="values.country" label="產地" :list="countries" :error="errors.country" />
+          <FormField v-model="values.name" label="豆名" :error="errors.name" />
         </div>
         <datalist :id="countries"><option v-for="c in known" :key="c" :value="c" /></datalist>
       </FormSection>
@@ -203,7 +197,6 @@ const submitLabel = computed(() =>
           label="介紹"
           as="textarea"
           rows="6"
-          maxlength="1000"
           :hint="`${values.description.length}／1000 字`"
           :error="errors.description"
         />
