@@ -228,3 +228,25 @@ describe('進入限制', () => {
     ).toEqual(['/cart', null, null, null, null, null, null])
   })
 })
+
+it('手機上的提示放在頁首下面，頁面中間的標題區不算頁首', async () => {
+  vi.stubGlobal('innerWidth', 390)
+  HTMLElement.prototype.showPopover = () => {}
+  HTMLElement.prototype.hidePopover = () => {}
+  vi.spyOn(Element.prototype, 'matches').mockReturnValue(false)
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+    const bottom = this.closest('main') ? 1700 : 56
+    return { top: 0, left: 0, right: 390, height: 56, bottom }
+  })
+  try {
+    await visit('/')
+    useToastStore().show('已登出。')
+    await settle()
+    expect(document.querySelector('main header')).toBeTruthy()
+    expect(document.querySelector('[aria-label="提示訊息"]').style.top).toBe('56px')
+  } finally {
+    vi.restoreAllMocks()
+    delete HTMLElement.prototype.showPopover
+    delete HTMLElement.prototype.hidePopover
+  }
+})

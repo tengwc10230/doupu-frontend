@@ -33,7 +33,7 @@ function place() {
   if (!toast.list.length) return
   const box = host.value.getBoundingClientRect()
   // 後台的「商品／訂單」導覽也要讓開
-  const bars = [...document.querySelectorAll('header, [data-under-header]')]
+  const bars = [...document.querySelectorAll('[data-top-bar]')]
   top.value = Math.max(0, ...bars.map((el) => el.getBoundingClientRect().bottom))
   const buys = [...document.querySelectorAll('[data-buy]')].map((el) => el.getBoundingClientRect())
   const covers = (y) =>

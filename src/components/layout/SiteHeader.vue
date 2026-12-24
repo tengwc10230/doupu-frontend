@@ -14,7 +14,7 @@ const loginLink = () => ({
 </script>
 
 <template>
-  <header>
+  <header data-top-bar>
     <nav
       aria-label="主選單"
       class="flex min-h-14 flex-wrap items-center gap-x-4 px-gutter max-[359px]:gap-x-2.5 md:min-h-15 md:gap-x-9"
