@@ -37,7 +37,16 @@ const offline = (message) => new ApiError(0, { code: 'NETWORK', message })
 
 async function request(method, path, { query, body, headers, signal, auth = true } = {}) {
   const token = auth ? session.getToken() : null
-  const timeout = AbortSignal.timeout(TIMEOUT)
+  // 自己合併「逾時」和「呼叫端取消」：瀏覽器內建的合併要 iOS 17.4 才有
+  const stop = new AbortController()
+  const cancel = () => stop.abort()
+  let late = false
+  const timer = setTimeout(() => {
+    late = true
+    cancel()
+  }, TIMEOUT)
+  if (signal?.aborted) cancel()
+  signal?.addEventListener('abort', cancel, { once: true })
   let res
   let data
   try {
@@ -49,7 +58,7 @@ async function request(method, path, { query, body, headers, signal, auth = true
         ...headers,
       },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      signal: stop.signal,
     })
     const text = await res.text()
     try {
@@ -59,9 +68,10 @@ async function request(method, path, { query, body, headers, signal, auth = true
     }
   } catch (error) {
     if (signal?.aborted) throw error // 呼叫端自己取消的，不算錯誤
-    throw offline(
-      timeout.aborted ? '伺服器太久沒有回應，請再試一次。' : '連不上伺服器，請檢查網路後再試一次。',
-    )
+    throw offline(late ? '伺服器太久沒有回應，請再試一次。' : '連不上伺服器，請檢查網路後再試一次。')
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', cancel)
   }
   // 只有 204 可以沒有內容；其他成功回應是空的，代表中途出了問題，不能當成功
   if (res.ok && (data || res.status === 204)) return data

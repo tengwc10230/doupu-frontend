@@ -41,7 +41,7 @@ function toggle(row, value) {
           <RoastMark v-if="row.key === 'roast'" :roast="o.value" />
         </span>
         <span class="text-[1rem] leading-snug max-md:hidden"
-          ><span v-for="part in o.say.split(/(?<=[，、])|(?=或)/)" :key="part" class="inline-block">{{
+          ><span v-for="part in o.say.match(/或?[^，、或]+[，、]?/g)" :key="part" class="inline-block">{{
             part
           }}</span></span
         >

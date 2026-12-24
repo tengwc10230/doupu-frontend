@@ -19,9 +19,12 @@ watch(
   () => toast.list.at(-1)?.id,
   async () => {
     await nextTick()
-    if (!host.value?.showPopover) return
-    if (host.value.matches(':popover-open')) host.value.hidePopover()
-    if (toast.list.length) host.value.showPopover()
+    if (!host.value) return
+    // iOS 17 以前沒有 popover，就只靠下面的 fixed 和 z-index
+    if (host.value.showPopover) {
+      if (host.value.matches(':popover-open')) host.value.hidePopover()
+      if (toast.list.length) host.value.showPopover()
+    }
     place()
   },
 )
@@ -57,7 +60,7 @@ onBeforeUnmount(() => events.forEach((e) => removeEventListener(e, place, { capt
     role="region"
     aria-label="提示訊息"
     :style="atTop ? { top: `${top}px`, bottom: 'auto', '--from': '-100%' } : {}"
-    class="inset-x-0 top-auto bottom-0 m-0 w-full max-w-none overflow-visible bg-transparent p-3 text-mo sm:right-0 sm:left-auto sm:w-[27rem] sm:p-5 pb-[calc(12px+env(safe-area-inset-bottom))]"
+    class="pointer-events-none fixed z-50 *:pointer-events-auto inset-x-0 top-auto bottom-0 m-0 w-full max-w-none overflow-visible bg-transparent p-3 text-mo sm:right-0 sm:left-auto sm:w-[27rem] sm:p-5 pb-[calc(12px+env(safe-area-inset-bottom))]"
   >
     <TransitionGroup tag="ul" name="toast" class="grid gap-2">
       <ToastItem v-for="t in toast.list" :key="t.id" :toast="t" @close="toast.dismiss(t.id)" />

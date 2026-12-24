@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fakeServer, json } from './helpers'
 import { settle, visit } from './page'
-import { reload } from '@/lib/reload'
+import { isOutdated, reload } from '@/lib/reload'
 
-vi.mock('@/lib/reload', () => ({ reload: vi.fn() }))
+vi.mock('@/lib/reload', () => ({ reload: vi.fn(), isOutdated: vi.fn() }))
 
 beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   reload.mockClear()
+  isOutdated.mockResolvedValue(false)
   fakeServer({
     'GET /products': () =>
       json(200, { items: [], pageInfo: { page: 1, pageSize: 12, total: 0, totalPages: 0 } }),
@@ -16,11 +17,11 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
-const broken = async () => {
+const broken = async (message = 'Failed to fetch dynamically imported module') => {
   const router = await visit('/nope')
   router.addRoute({
     path: '/broken',
-    component: () => Promise.reject(new TypeError('Failed to fetch dynamically imported module')),
+    component: () => Promise.reject(new TypeError(message)),
   })
   await router.push('/broken').catch(() => {})
   await settle()
@@ -36,6 +37,17 @@ it('頁面程式下載失敗：說明並給重新載入的按鈕，不自己重�
   expect(document.body.textContent).toContain('這一頁沒有載入成功')
   button('重新載入').click()
   expect(reload).toHaveBeenCalledWith('/broken')
+})
+
+it('網站更新過、手機上還開著舊分頁：直接用新版打開要去的那一頁', async () => {
+  isOutdated.mockResolvedValue(true)
+  await broken()
+  expect(reload).toHaveBeenCalledWith('/broken')
+})
+
+it('瀏覽器看不懂那一頁的程式：一樣要說明，不能按了沒反應', async () => {
+  await broken('Invalid regular expression: invalid group specifier name')
+  expect(document.body.textContent).toContain('這一頁沒有載入成功')
 })
 
 it('直接打開網址就下載失敗：整塊說明一直留著，不會剩下空白頁', async () => {

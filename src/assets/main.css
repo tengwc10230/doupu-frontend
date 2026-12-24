@@ -110,6 +110,10 @@
     background-color: var(--color-mo);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 8.5l4 4 8-9' fill='none' stroke='%23f3f2ec' stroke-width='2.4'/%3E%3C/svg%3E");
   }
+  /* iPhone 會自己加圓角和邊框 */
+  input[type='search'] {
+    appearance: none;
+  }
   input[type='search']::-webkit-search-cancel-button {
     appearance: none;
     width: 18px;
