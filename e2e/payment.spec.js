@@ -30,7 +30,7 @@ test('在綠界按上一頁：購物車不會再下一張，訂單還能付', as
   await page.goBack()
   await page.waitForTimeout(3000)
   await page.screenshot({ path: 'test-results/back-from-ecpay.png' })
-  expect((await member.call('GET', '/orders')).body.items).toHaveLength(1)
+  expect(await member.newOrders()).toBe(1)
   await page.goto(`/orders/${order.id}`)
   await expect(page.getByRole('button', { name: /去付款/ })).toBeVisible({ timeout: 30_000 })
 })

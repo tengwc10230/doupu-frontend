@@ -56,9 +56,22 @@ export const test = base.extend({
     },
     { auto: true },
   ],
-  member: async ({ page }, use) => {
-    const member = await newMember()
-    await signIn(page, member.token)
+  /** 每個 worker 固定用一個會員，才不會碰到註冊次數上限。測試前清空購物車；newOrders 只算這個測試裡下的單 */
+  member: async ({ page }, use, info) => {
+    const email = `e2e-worker-${info.parallelIndex}@doupu.example`
+    const credentials = { email, password: PASSWORD }
+    let res = await call('POST', '/auth/login', { body: credentials })
+    if (res.status !== 200)
+      res = await call('POST', '/auth/register', { body: { ...credentials, name: '自動測試' } })
+    if (!res.body?.token) throw new Error(`測試會員無法登入 ${res.status} ${JSON.stringify(res.body)}`)
+    const { token } = res.body
+    const member = { email, token, call: (m, p, o) => call(m, p, { token, ...o }) }
+    const total = async () => (await member.call('GET', '/orders')).body.pageInfo.total
+    for (const item of (await member.call('GET', '/cart')).body.items)
+      await member.call('DELETE', `/cart/items/${item.id}`)
+    const before = await total()
+    member.newOrders = async () => (await total()) - before
+    await signIn(page, token)
     await use(member)
   },
   admin: [

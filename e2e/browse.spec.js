@@ -118,12 +118,10 @@ test('字型一次換好：主要頁面只下載兩個字型檔', async ({ page 
   for (const path of ['/', '/beans', '/beans/17', '/login']) {
     await page.goto(path)
     await page.waitForLoadState('networkidle')
-    const fonts = await page.evaluate(() =>
-      performance
-        .getEntriesByType('resource')
-        .filter((r) => /woff2/.test(r.name))
-        .map((r) => r.name.split('/').pop()),
-    )
+    const fonts = await page.evaluate(() => {
+      const files = performance.getEntriesByType('resource').filter((r) => /woff2/.test(r.name))
+      return [...new Set(files.map((r) => r.name.split('/').pop()))]
+    })
     expect(fonts.length, `${path} ${fonts.join(' ')}`).toBeLessThanOrEqual(2)
   }
 })

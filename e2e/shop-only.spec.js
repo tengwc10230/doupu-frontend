@@ -38,7 +38,7 @@ test('只用鍵盤：從商品頁走到送出訂單', async ({ page, member, bro
   await tabTo(/送出訂單/)
   await page.keyboard.press('Enter')
   await page.waitForURL(/payment-stage\.ecpay/, { timeout: 30_000 })
-  expect((await member.call('GET', '/orders')).body.items).toHaveLength(1)
+  expect(await member.newOrders()).toBe(1)
 })
 
 test('連按送出：只成立一張訂單', async ({ page, member }) => {
@@ -51,7 +51,7 @@ test('連按送出：只成立一張訂單', async ({ page, member }) => {
     b.click()
   })
   await page.waitForURL(/ecpay/, { timeout: 30_000 })
-  expect((await member.call('GET', '/orders')).body.items).toHaveLength(1)
+  expect(await member.newOrders()).toBe(1)
 })
 
 test('結帳途中斷線：說清楚，恢復後重送不會變兩張', async ({ page, context, member, allow }) => {
@@ -66,7 +66,7 @@ test('結帳途中斷線：說清楚，恢復後重送不會變兩張', async ({
   await expect(page.getByLabel('地址')).toHaveValue(RECIPIENT.address)
   await page.getByRole('button', { name: '送出訂單，去付款' }).click()
   await page.waitForURL(/ecpay/, { timeout: 30_000 })
-  expect((await member.call('GET', '/orders')).body.items).toHaveLength(1)
+  expect(await member.newOrders()).toBe(1)
 })
 
 test('結帳途中回應遺失：後端已建單，重送不會變兩張', async ({ page, member, allow }) => {
@@ -84,7 +84,7 @@ test('結帳途中回應遺失：後端已建單，重送不會變兩張', async
   await expect(page.getByRole('main').getByRole('alert')).toBeVisible()
   await page.getByRole('button', { name: '送出訂單，去付款' }).click()
   await page.waitForURL(/ecpay/, { timeout: 30_000 })
-  expect((await member.call('GET', '/orders')).body.items).toHaveLength(1)
+  expect(await member.newOrders()).toBe(1)
 })
 
 test('登入憑證失效：請客人重新登入，登入後回到原本那頁', async ({ page, allow }) => {

@@ -81,7 +81,7 @@ usePlate(canvas, () => ({ type: 'bean', bean: plateFields(props.bean) }), {
 @layer components {
   .leaf {
     /* 手機上旁邊那摺只露出紙邊，不會露出切到一半的字 */
-    @apply relative w-[calc(100vw-2*var(--spacing-gutter)-10px)] flex-none snap-start text-left text-mo sm:w-[clamp(286px,25.5vw,372px)];
+    @apply relative w-[calc(100vw-2*var(--spacing-gutter)-6px)] flex-none snap-start text-left text-mo sm:w-[clamp(286px,25.5vw,372px)];
     direction: ltr; /* 外層由右往左排；Safari 的 li 會跟著靠右，所以上面要寫明靠左 */
     container-type: inline-size;
   }
