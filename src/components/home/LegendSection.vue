@@ -17,14 +17,10 @@ const keys = [
 </script>
 
 <template>
-  <section
-    id="legend"
-    class="on-ink bg-zhu-field py-[clamp(56px,8vw,120px)] text-white"
-    aria-labelledby="legend-title"
-  >
+  <section id="legend" class="py-[clamp(56px,8vw,120px)]" aria-labelledby="legend-title">
     <div class="page legend">
       <header>
-        <h2 id="legend-title" class="headline">凡例</h2>
+        <h2 id="legend-title" class="headline text-zhu-deep">凡例</h2>
         <p>
           <span
             v-for="part in ['怎麼看圖：', '山、天色、刻線、枝頭，', '各代表一件事。']"
@@ -39,12 +35,7 @@ const keys = [
           <h3>{{ key.title }}</h3>
           <ul>
             <li v-for="s in key.samples" :key="s.value">
-              <PlateKey
-                :kind="key.kind"
-                :value="s.value"
-                ratio="var(--sample)"
-                class="border-3 border-paper md:border-5"
-              />
+              <PlateKey :kind="key.kind" :value="s.value" ratio="var(--sample)" class="border border-mo" />
               <span class="mt-1 block leading-snug max-md:text-center max-md:text-[1rem]">{{ s.label }}</span>
             </li>
           </ul>

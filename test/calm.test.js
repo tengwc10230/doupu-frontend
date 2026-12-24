@@ -148,8 +148,8 @@ describe('首頁', () => {
   it('選單寫「怎麼看圖」；凡例那一區有白話說明', async () => {
     await visit('/')
     const links = [...document.querySelectorAll('a[href="/#legend"]')]
-    expect(links.length).toBe(2)
-    expect(links.map((a) => a.textContent.trim())).toEqual(['怎麼看圖', '怎麼看圖'])
+    expect(links.length).toBe(3) // 頁首、手機選單、頁尾
+    expect(links.map((a) => a.textContent.trim())).toEqual(['怎麼看圖', '怎麼看圖', '怎麼看圖'])
     expect(document.querySelector('#legend').textContent).toContain('各代表一件事')
   })
 

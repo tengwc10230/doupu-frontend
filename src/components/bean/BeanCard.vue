@@ -49,7 +49,7 @@ const soldOut = computed(() => !inStock(props.bean))
     @apply relative flex h-full flex-col p-2 md:p-3;
   }
   .caption {
-    @apply flex flex-1 flex-col px-1.5 pt-3 pb-2 text-[1rem] leading-relaxed transition-colors duration-150 md:px-2 md:text-[1.0625rem];
+    @apply flex flex-1 flex-col px-1.5 pt-3 pb-2 text-[1rem] leading-relaxed md:px-2 md:text-[1.0625rem];
   }
   h3 {
     @apply mb-2 text-[1.25rem] md:text-[1.4375rem];
@@ -66,12 +66,21 @@ const soldOut = computed(() => !inStock(props.bean))
   .price b {
     @apply text-[1.1875rem] tabular-nums;
   }
-  /* 滑過時整格反白，像翻到這一頁 */
-  .card:hover {
-    @apply bg-mo;
+  /* 滑過或按下時框起整格，和首頁的卡片同一種黃框 */
+  .card {
+    transition:
+      box-shadow 0.15s,
+      background-color 0.15s;
   }
-  .card:hover .caption {
-    @apply text-paper;
+  .card:active {
+    @apply bg-white;
+    box-shadow: inset 0 0 0 5px var(--color-huang);
+  }
+  @media (hover: hover) {
+    .card:hover {
+      @apply bg-white;
+      box-shadow: inset 0 0 0 5px var(--color-huang);
+    }
   }
   .card:has(:focus-visible) {
     @apply z-10 outline-3 outline-offset-0 outline-mo;

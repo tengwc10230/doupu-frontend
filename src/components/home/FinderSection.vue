@@ -112,7 +112,11 @@ function choose(bean) {
           <template v-else-if="status === 'loading'">正在排版</template>
         </p>
       </div>
-      <PickCard v-if="selected && wide" :bean="selected" class="sticky top-5" />
+      <PickCard
+        v-if="selected && wide"
+        :bean="selected"
+        class="sticky top-[calc(20px+var(--bar,0px))] transition-[top] duration-300"
+      />
     </div>
     <PickSheet v-model="onSheet" />
   </section>

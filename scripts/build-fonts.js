@@ -1,5 +1,5 @@
 // 把網站用到的字集中成兩個小字型檔，手機才不會一批一批換字。改了文案或換了展示商品就執行 npm run fonts。
-// 沒收進來的字（客人的名字、新商品）由 @fontsource 的分檔補上。兩套字型都是 SIL OFL 1.1，可以裁切和重新散布。
+// 沒收進來的字（客人的名字、新商品）由 @fontsource 的分檔補上。字型是 SIL OFL 1.1，可以裁切和重新散布。
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import subsetFont from 'subset-font'
 
@@ -7,7 +7,7 @@ const API = process.env.VITE_API_URL ?? 'https://doupu-backend.vercel.app/api'
 const SOURCE = 'https://raw.githubusercontent.com/google/fonts/main/ofl'
 const FONTS = [
   { out: 'display', url: `${SOURCE}/notoseriftc/NotoSerifTC%5Bwght%5D.ttf`, variationAxes: { wght: 900 } },
-  { out: 'text', url: `${SOURCE}/cactusclassicalserif/CactusClassicalSerif-Regular.ttf` },
+  { out: 'text', url: `${SOURCE}/notoseriftc/NotoSerifTC%5Bwght%5D.ttf`, variationAxes: { wght: 500 } },
 ]
 const root = new URL('../', import.meta.url)
 

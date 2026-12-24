@@ -58,8 +58,9 @@ const isChecked = computed(() => (v) => (props.multiple ? model.value.includes(v
   .cell:not(.checked, .off):hover {
     @apply bg-paper-dim;
   }
+  /* 選到的是藤黃；墨色只留給主要按鈕，兩者不會看成同一種東西 */
   .checked {
-    @apply bg-mo text-paper;
+    @apply bg-huang;
   }
   .off {
     @apply cursor-not-allowed text-mo-soft;

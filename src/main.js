@@ -1,6 +1,6 @@
 // 樣式要最先載入：它決定各層的先後，元件樣式才會排在 base 之後
 import '@fontsource/noto-serif-tc/900.css'
-import '@fontsource/cactus-classical-serif/400.css'
+import '@fontsource/noto-serif-tc/500.css'
 import './assets/main.css'
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'

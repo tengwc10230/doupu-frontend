@@ -83,7 +83,7 @@ const to = (p) => ({ query: { ...route.query, page: p > 1 ? p : undefined } })
     @apply font-display font-black;
   }
   .current {
-    @apply bg-mo text-paper;
+    @apply bg-huang;
   }
   [aria-disabled] {
     @apply bg-paper-dim text-mo-soft;

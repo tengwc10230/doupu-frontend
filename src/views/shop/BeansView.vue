@@ -50,12 +50,14 @@ const paging = computed(() => {
       <SearchBox v-model="q" />
     </header>
 
-    <FilterTable v-model:roast="roast" v-model:flavor="flavor" />
+    <FilterTable v-model:roast="roast" v-model:flavor="flavor" :active="active" @clear="clear" />
 
-    <div id="list" class="flex flex-wrap items-center gap-x-3 gap-y-1 py-4 md:gap-x-6">
+    <div id="list" class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 pb-4 md:gap-x-6 md:pt-4">
       <p role="status" class="mr-auto">
         {{ summary }}<span class="max-md:sr-only">{{ paging }}</span>
-        <button v-if="active" type="button" class="link ml-3 min-h-11" @click="clear">清除條件</button>
+        <button v-if="active" type="button" class="link ml-3 min-h-11 max-md:hidden" @click="clear">
+          清除條件
+        </button>
       </p>
       <label class="relative">
         <span class="sr-only">排序</span>
@@ -82,7 +84,7 @@ const paging = computed(() => {
           :key="v.value"
           type="button"
           class="min-h-11 px-3 md:px-4"
-          :class="filters.view === v.value ? 'bg-mo text-paper' : 'hover:bg-paper-dim'"
+          :class="filters.view === v.value ? 'bg-huang' : 'hover:bg-paper-dim'"
           :aria-pressed="filters.view === v.value"
           @click="update({ view: v.value, page: filters.page }, { replace: true })"
         >

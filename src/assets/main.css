@@ -10,7 +10,7 @@
 @font-face {
   font-family: 'Doupu Text';
   src: url('./fonts/text.woff2') format('woff2');
-  font-weight: 400;
+  font-weight: 500;
   font-display: swap;
 }
 
@@ -33,7 +33,7 @@
 
   --font-*: initial;
   --font-display: 'Doupu Display', 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
-  --font-text: 'Doupu Text', 'Cactus Classical Serif', 'Songti TC', 'PMingLiU', serif;
+  --font-text: 'Doupu Text', 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
 
   --radius-*: initial; /* 方角 */
   --shadow-*: initial; /* 沒有陰影 */
@@ -47,15 +47,15 @@
   html {
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
-    scroll-padding-top: 16px;
-    /* 手機商品頁底部有固定購買列（PurchaseForm），頁尾和鍵盤焦點都要讓開它 */
+    scroll-padding-top: calc(16px + var(--bar, 0px));
+    /* 商品頁底部有固定購買列（PurchaseForm），頁尾和鍵盤焦點都要讓開它 */
     scroll-padding-bottom: calc(16px + var(--buy-bar, 0px));
   }
   body {
     background: var(--color-paper);
     color: var(--color-mo);
     /* 字級一律用 rem，客人把瀏覽器字型調大時才會跟著變大 */
-    font: 400 1.0625rem/1.7 var(--font-text);
+    font: 500 1.0625rem/1.7 var(--font-text);
     /* 內文字型只有一個字重，不讓瀏覽器假造粗體 */
     font-synthesis: none;
     overflow-x: clip;

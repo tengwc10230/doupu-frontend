@@ -138,7 +138,8 @@ const near = computed(() => (bean.value ? similar(beans.value, bean.value) : [])
     .plate {
       --plate: 34 / 41;
       position: sticky;
-      top: 20px;
+      top: calc(20px + var(--bar, 0px));
+      transition: top 0.28s;
       max-height: calc(100svh - 40px);
     }
   }

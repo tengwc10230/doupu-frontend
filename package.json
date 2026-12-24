@@ -14,7 +14,6 @@
     "fonts": "node scripts/build-fonts.js"
   },
   "dependencies": {
-    "@fontsource/cactus-classical-serif": "^5.3.2",
     "@fontsource/noto-serif-tc": "^5.3.2",
     "pinia": "^4.1.1",
     "vue": "3.5",

@@ -10,7 +10,7 @@ import { variantOf } from '@/lib/beans'
 
 /**
  * 選重量、數量，加入購物車。每次加入後發出 added，讓頁面重讀庫存。
- * 手機上頁內的按鈕不在畫面裡時，底部改放固定購買列，兩顆不會同時出現。
+ * 頁內的按鈕不在畫面裡時，底部改放固定購買列，兩顆不會同時出現。
  */
 const props = defineProps({ bean: { type: Object, required: true } })
 const emit = defineEmits(['added'])
@@ -72,7 +72,7 @@ let observer
 const root = document.documentElement.style
 function observe() {
   observer?.disconnect()
-  root.setProperty('--buy-bar', `${bar.value.offsetHeight}px`) // 桌機沒有這一列，高度是 0
+  root.setProperty('--buy-bar', `${bar.value.offsetHeight}px`)
   // 扣掉固定列的高度：頁內按鈕從固定列後面露出來的那一刻才換手
   observer = new IntersectionObserver(([e]) => (barShown.value = !e.isIntersecting), {
     rootMargin: `0px 0px -${bar.value.offsetHeight}px`,
@@ -137,7 +137,10 @@ onBeforeUnmount(() => {
   </div>
 
   <div ref="bar" data-bar :data-buy="barShown || null" class="bar" :class="{ shown: barShown }">
-    <p class="min-w-0 flex-1 leading-tight">
+    <p class="min-w-0 truncate font-display text-[1.375rem] font-black max-md:sr-only">
+      {{ beanTitle(bean) }}
+    </p>
+    <p class="min-w-0 flex-1 leading-tight md:text-right">
       <template v-if="variant">
         <span class="block text-[1rem]"
           >{{ WEIGHTS[weight].label }}<template v-if="quantity > 1">，{{ quantity }} 包</template></span
@@ -154,7 +157,7 @@ onBeforeUnmount(() => {
     <AppButton
       :disabled="soldOut"
       :loading="adding"
-      class="w-[60%] whitespace-nowrap"
+      class="w-[60%] whitespace-nowrap md:w-72"
       :class="{ stamped: done }"
       @click="submit"
       >{{ soldOut ? '售完' : done ? '已加入' : '加入購物車' }}</AppButton
@@ -166,7 +169,7 @@ onBeforeUnmount(() => {
 @reference '@/assets/main.css';
 @layer components {
   .bar {
-    @apply invisible fixed inset-x-0 bottom-0 z-20 flex translate-y-full items-center gap-4 border-t-2 border-mo bg-paper px-gutter pt-2.5 md:hidden;
+    @apply invisible fixed inset-x-0 bottom-0 z-20 flex translate-y-full items-center gap-4 border-t-2 border-mo bg-paper px-gutter pt-2.5 md:gap-8;
     padding-bottom: calc(10px + env(safe-area-inset-bottom));
   }
   /* 只有出現時滑入；收起要立刻，才不會蓋到剛露出來的頁內按鈕 */
