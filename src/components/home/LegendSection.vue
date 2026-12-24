@@ -2,7 +2,7 @@
 import PlateKey from '@/components/bean/PlateKey.vue'
 import { FLAVORS, PROCESSES, ROASTS } from '@/lib/labels'
 
-/** 凡例：圖版四層各代表什麼 */
+/** 凡例：圖版最前面是風味描述，後面四層各代表什麼 */
 const fromMap = (map) => Object.entries(map).map(([value, o]) => ({ value, label: o.label }))
 const keys = [
   {
@@ -23,7 +23,7 @@ const keys = [
         <h2 id="legend-title" class="headline text-zhu-deep">凡例</h2>
         <p>
           <span
-            v-for="part in ['怎麼看圖：', '山、天色、刻線、枝頭，', '各代表一件事。']"
+            v-for="part in ['怎麼看圖：', '最前面是喝起來的味道，', '後面四樣各代表一件事。']"
             :key="part"
             class="inline-block"
             >{{ part }}</span

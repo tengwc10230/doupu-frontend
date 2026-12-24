@@ -14,7 +14,7 @@ const HOME = {
 }
 
 /** 圖版由這幾個欄位決定；和畫圖當時不同，就表示預先畫好的圖過期了 */
-export const plateKey = (b) => [b.country, b.roast, b.flavor, b.process].join('|')
+export const plateKey = (b) => [b.country, b.roast, b.flavor, b.process, ...b.notes].join('|')
 
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 const escape = (text) => String(text).replace(/[&<>"']/g, (c) => ENTITIES[c])

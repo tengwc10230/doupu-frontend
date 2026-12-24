@@ -17,10 +17,10 @@ const info = (id) => ({
   roast: 'light',
   flavor: 'floral_fruity',
   process: 'washed',
+  notes: ['莓果'],
 })
 const product = (id, { stock = 8, price = 450 } = {}) => ({
   ...info(id),
-  notes: ['莓果'],
   description: '',
   minPrice: price,
   variants: [

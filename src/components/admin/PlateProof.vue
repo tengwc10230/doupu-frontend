@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import BeanTitle from '@/components/account/BeanTitle.vue'
 import BeanPlate from '@/components/bean/BeanPlate.vue'
+import { pickMotifs } from '@/press/flavors'
 import { price } from '@/lib/format'
 import { FLAVORS, PROCESSES, ROASTS, WEIGHTS } from '@/lib/labels'
 import { SIZES, draftName, splitNotes } from './productForm'
@@ -16,11 +17,13 @@ const bean = computed(() => ({
   id: props.id,
   country: props.values.country.trim() || '產地',
 }))
+const front = computed(() => pickMotifs(splitNotes(props.values.notes)).map((m) => m.note))
 const layers = computed(() => [
   ['山形', '產地', props.values.country.trim() || '還沒填'],
   ['天色', '烘焙度', ROASTS[props.values.roast].label],
   ['天空刻線', '處理法', PROCESSES[props.values.process].label],
   ['枝頭花果', '風味', FLAVORS[props.values.flavor].label],
+  ['前景', '風味描述', front.value.join('、') || '沒有對應的圖案'],
 ])
 const notes = computed(() => splitNotes(props.values.notes).join('、'))
 </script>

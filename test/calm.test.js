@@ -156,7 +156,7 @@ describe('首頁', () => {
   it('凡例的說明也不會斷在詞中間', async () => {
     await visit('/')
     const parts = (q) => [...document.querySelectorAll(q)].map((e) => e.textContent.trim())
-    expect(parts('#legend header p span').at(-1)).toBe('各代表一件事。')
+    expect(parts('#legend header p span').at(-1)).toBe('後面四樣各代表一件事。')
   })
 
   it('開頭那句只在詞組之間換行', async () => {

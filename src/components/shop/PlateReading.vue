@@ -2,9 +2,11 @@
 import { computed } from 'vue'
 import PlateKey from '@/components/bean/PlateKey.vue'
 import { FLAVORS, PROCESSES, ROASTS } from '@/lib/labels'
+import { pickMotifs } from '@/press/flavors'
 
-/** 這張圖版怎麼讀：把四層拆開，各說一件事 */
+/** 這張圖版怎麼讀：前景畫了什麼味道，再把後面四層拆開，各說一件事 */
 const props = defineProps({ bean: { type: Object, required: true } })
+const front = computed(() => pickMotifs(props.bean.notes).map((m) => m.note))
 const layers = computed(() => {
   const { country, roast, process, flavor } = props.bean
   return [
@@ -37,6 +39,10 @@ const layers = computed(() => {
 <template>
   <section aria-labelledby="reading-title">
     <h2 id="reading-title" class="text-[clamp(1.625rem,3vw,2.5rem)] leading-tight">這張圖版怎麼讀</h2>
+    <p v-if="front.length" class="mt-3 md:mt-4">
+      <span class="inline-block">最前面畫的是{{ front.join('和') }}，</span
+      ><span class="inline-block">這支豆子喝起來的味道。</span>
+    </p>
     <dl class="mt-5 grid grid-cols-2 border-t-4 border-b border-mo md:mt-7 lg:grid-cols-4">
       <div v-for="l in layers" :key="l.kind" class="layer">
         <PlateKey :kind="l.kind" :value="l.value" ratio="3 / 2" />

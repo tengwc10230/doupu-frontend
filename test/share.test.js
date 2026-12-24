@@ -93,6 +93,7 @@ describe('豆子頁', () => {
     for (const changed of [
       { ...bean, id: 99 },
       { ...bean, roast: 'dark' },
+      { ...bean, notes: ['水蜜桃'] },
     ]) {
       const { html } = await open(answer(changed))
       expect(meta(html, 'og:title')[0]).toContain('古吉 罕貝拉')

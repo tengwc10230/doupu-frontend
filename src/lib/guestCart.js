@@ -129,8 +129,8 @@ export function guestCart() {
       if (!variant) throw missing()
       const total = quantity + (find(variantId)?.quantity ?? 0)
       check(total, variant.stock)
-      const { id, country, name, roast, flavor, process } = product
-      const info = { id, country, name, roast, flavor, process }
+      const { id, country, name, roast, flavor, process, notes } = product
+      const info = { id, country, name, roast, flavor, process, notes }
       put({ variantId, productId, quantity: total, weight: variant.weight, product: info })
       return view()
     },
