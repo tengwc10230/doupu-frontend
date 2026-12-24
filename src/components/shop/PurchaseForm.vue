@@ -22,6 +22,7 @@ const weight = ref(null)
 const quantity = ref(1)
 const adding = ref(false)
 const done = ref(false)
+let touched = false // 客人動過重量或數量，或按過購買
 let timer
 
 const options = computed(() =>
@@ -34,12 +35,15 @@ const variant = computed(() => (weight.value ? variantOf(props.bean, weight.valu
 const max = computed(() => Math.max(1, Math.min(MOST, variant.value?.stock ?? 1)))
 const soldOut = computed(() => !variant.value?.stock)
 
-// 換豆子就選第一個有貨的。選好的重量看到一半賣完，不自動換成另一種（價格不同），由客人自己改；全賣完才收起
+// 換豆子，或客人還沒動手（先顯示的是上次看的庫存），就選第一個有貨的。選好的重量看到一半賣完，不自動換成另一種（價格不同），由客人自己改；全賣完才收起
 watch(
   () => [props.bean.id, options.value.map((o) => o.stock).join()],
   ([id], old) => {
-    if (id !== old?.[0]) quantity.value = 1
-    if (id !== old?.[0] || !weight.value || options.value.every((o) => !o.stock))
+    if (id !== old?.[0]) {
+      quantity.value = 1
+      touched = false
+    }
+    if (!touched || !weight.value || options.value.every((o) => !o.stock))
       weight.value = options.value.find((o) => o.stock)?.value ?? null
   },
   { immediate: true },
@@ -48,6 +52,7 @@ watch(max, (m) => (quantity.value = Math.max(1, Math.min(quantity.value, m))))
 
 async function submit() {
   if (soldOut.value || adding.value) return
+  touched = true
   adding.value = true
   const label = `${beanTitle(props.bean)}，${WEIGHTS[weight.value].label}${quantity.value > 1 ? ` ${quantity.value} 包` : ''}`
   const ok = await addToCart({ variantId: variant.value.id, quantity: quantity.value, label })
@@ -84,7 +89,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <form v-if="weight" @submit.prevent="submit">
+  <form v-if="weight" @submit.prevent="submit" @click="touched = true" @input="touched = true">
     <ChoiceGroup v-model="weight" legend="重量" hide-legend :options="options">
       <template #option="{ option }">
         <span class="py-1">

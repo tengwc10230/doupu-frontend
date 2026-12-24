@@ -53,6 +53,18 @@ describe('商品頁的固定購買列', () => {
     expect(button.disabled).toBe(true)
   })
 
+  it('回到看過的商品頁，還沒動手選之前，預選的規格賣完就改選有貨的', async () => {
+    const other = { ...bean(8), id: 3 }
+    server.routes['GET /products/3'] = () => json(200, other)
+    await visit('/beans/3', { token: 'T' })
+    server.routes['GET /products/3'] = () =>
+      json(200, { ...other, variants: other.variants.map((v) => (v.id === 10 ? { ...v, stock: 0 } : v)) })
+    await visit('/beans/3', { token: 'T' })
+    const bar = document.querySelector('[data-bar]')
+    expect(bar.textContent).toContain('1 磅')
+    expect(bar.querySelector('button').disabled).toBe(false)
+  })
+
   it('選好的規格看到一半賣完：停在原規格顯示售完，不自動換成另一種', async () => {
     // 用另一支豆子，免得這裡的售完留在商品快取裡影響別的測試
     const other = { ...bean(8), id: 2 }
