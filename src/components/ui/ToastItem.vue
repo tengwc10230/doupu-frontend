@@ -37,7 +37,10 @@ function run() {
         </p>
         <!-- keep-all：只在空格和標點換行，不會斷成「半／磅」 -->
         <p v-if="toast.detail" class="text-[1rem] wrap-anywhere break-keep">
-          <BeanText :text="toast.detail" />
+          <!-- 逗號後面整段一起換行，「半磅 1 包」才不會拆開 -->
+          <span v-for="part in toast.detail.match(/[^，]+，?/g)" :key="part" class="inline-block"
+            ><BeanText :text="part"
+          /></span>
         </p>
       </div>
       <component

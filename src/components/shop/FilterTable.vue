@@ -77,7 +77,7 @@ function toggle(row, value) {
     @apply flex items-center text-[0.9375rem] whitespace-nowrap md:text-[1.125rem];
   }
   .cell {
-    @apply relative flex min-h-14 flex-col justify-center gap-1 border-l border-mo px-1 py-2 transition-colors duration-150 max-md:items-center md:min-h-[5.5rem] md:px-5;
+    @apply relative flex min-h-14 flex-col justify-center gap-1 border-l border-mo px-1 py-2 transition-colors duration-150 max-md:items-center md:min-h-[4.25rem] md:px-5;
   }
   .cell:not(.on):hover {
     @apply bg-paper-dim;

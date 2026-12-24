@@ -1,6 +1,7 @@
 <script setup>
 import BeanNotes from '@/components/bean/BeanNotes.vue'
 import BeanPlate from '@/components/bean/BeanPlate.vue'
+import BeanText from '@/components/bean/BeanText.vue'
 import RoastMark from '@/components/bean/RoastMark.vue'
 import { FLAVORS, PROCESSES, ROASTS, beanTitle } from '@/lib/labels'
 import { price } from '@/lib/format'
@@ -21,15 +22,15 @@ defineProps({ bean: { type: Object, required: true } })
         class="after:absolute after:inset-0"
         :aria-label="beanTitle(bean)"
       >
-        <span class="block font-text text-[1.0625rem] font-normal">{{ bean.country }}</span>{{ bean.name }}
+        <span class="flex items-center justify-between gap-2 font-text text-[1.0625rem] font-normal"
+          >{{ bean.country }}<RoastMark :roast="bean.roast" /></span
+        ><BeanText :text="`${bean.name}｜${ROASTS[bean.roast].label}`" />
       </RouterLink>
     </h3>
-    <p class="mt-1.5 flex items-center gap-2">
-      <RoastMark :roast="bean.roast" />{{ ROASTS[bean.roast].label }}，{{ FLAVORS[bean.flavor].label }}，{{
-        PROCESSES[bean.process].label
-      }}
+    <p class="mt-1 text-[1.1875rem] leading-snug"><BeanNotes :notes="bean.notes" /></p>
+    <p class="mt-1 text-[1rem] text-mo-soft">
+      {{ FLAVORS[bean.flavor].label }}，{{ PROCESSES[bean.process].label }}
     </p>
-    <p><BeanNotes :notes="bean.notes" /></p>
     <p class="mt-auto pt-2">
       <b class="text-[1.1875rem]">{{ price(bean.minPrice) }}</b> 起
     </p>

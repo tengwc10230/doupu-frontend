@@ -13,6 +13,7 @@ import LoadingState from '@/components/ui/LoadingState.vue'
 import { useCatalog } from '@/composables/useCatalog'
 import { useRequest } from '@/composables/useRequest'
 import { otherRoasts, similar } from '@/lib/beans'
+import { brewTips } from '@/lib/brew'
 import { FLAVORS, PROCESSES, ROASTS, beanTitle } from '@/lib/labels'
 import { setTitle } from '@/router'
 
@@ -25,6 +26,7 @@ const { data, error, loading, reload } = useRequest(() =>
 const bean = computed(() => (data.value?.id === id.value ? data.value : null))
 watch(bean, (b) => b && setTitle(beanTitle(b)), { immediate: true })
 
+const tips = computed(() => brewTips(bean.value?.description))
 const { beans } = useCatalog()
 const roasts = computed(() => (bean.value ? otherRoasts(beans.value, bean.value) : []))
 const near = computed(() => (bean.value ? similar(beans.value, bean.value) : []))
@@ -58,6 +60,7 @@ const near = computed(() => (bean.value ? similar(beans.value, bean.value) : [])
             </span>
           </span>
         </h1>
+        <p class="mt-1 text-mo-soft">{{ FLAVORS[bean.flavor].label }}，{{ PROCESSES[bean.process].label }}</p>
 
         <div class="notes">
           <ul aria-label="喝起來像">
@@ -75,24 +78,15 @@ const near = computed(() => (bean.value ? similar(beans.value, bean.value) : [])
 
         <p class="mt-5 max-w-[34em] whitespace-pre-line">{{ bean.description }}</p>
 
-        <dl class="facts">
-          <div>
-            <dt>產地</dt>
-            <dd>{{ bean.country }}</dd>
-          </div>
-          <div>
-            <dt>處理法</dt>
-            <dd>{{ PROCESSES[bean.process].label }}</dd>
-          </div>
-          <div>
-            <dt>風味</dt>
-            <dd>{{ FLAVORS[bean.flavor].label }}</dd>
-          </div>
-          <div>
-            <dt>研磨</dt>
-            <dd>只賣原豆，沖煮前再磨</dd>
-          </div>
-        </dl>
+        <section v-if="tips.length" class="facts" aria-labelledby="brew-title">
+          <h2 id="brew-title">店主的沖法</h2>
+          <dl>
+            <div v-for="t in tips" :key="t.label">
+              <dt>{{ t.label }}</dt>
+              <dd>{{ t.value }}</dd>
+            </div>
+          </dl>
+        </section>
       </div>
     </div>
 
@@ -154,10 +148,20 @@ const near = computed(() => (bean.value ? similar(beans.value, bean.value) : [])
     @apply border-l border-mo px-4 font-display text-[clamp(1.3125rem,2vw,1.8125rem)] leading-snug font-black;
   }
   .facts {
-    @apply mt-7 border-t border-mo;
+    @apply mt-7;
+  }
+  .facts h2 {
+    @apply mb-2 text-[1.3125rem] leading-snug;
+  }
+  /* 一格一件事，像器材說明卡；一列放不下就換行，最後一格補滿 */
+  .facts dl {
+    @apply flex flex-wrap gap-px border-y border-mo bg-mo/35;
   }
   .facts div {
-    @apply grid grid-cols-[6rem_minmax(0,1fr)] border-b border-mo/35 py-2;
+    @apply flex-[1_1_8.5rem] bg-paper px-1 py-2.5;
+  }
+  .facts dd {
+    @apply font-display text-[1.1875rem] leading-snug font-black;
   }
   .facts dt {
     @apply text-mo-soft;

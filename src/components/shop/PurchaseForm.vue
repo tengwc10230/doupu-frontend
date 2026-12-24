@@ -6,7 +6,7 @@ import QuantityStepper from '@/components/ui/QuantityStepper.vue'
 import { useSession } from '@/composables/useSession'
 import { WEIGHTS, beanTitle } from '@/lib/labels'
 import { price } from '@/lib/format'
-import { variantOf } from '@/lib/beans'
+import { saving, variantOf } from '@/lib/beans'
 
 /**
  * 選重量、數量，加入購物車。每次加入後發出 added，讓頁面重讀庫存。
@@ -34,6 +34,7 @@ const options = computed(() =>
 const variant = computed(() => (weight.value ? variantOf(props.bean, weight.value) : null))
 const max = computed(() => Math.max(1, Math.min(MOST, variant.value?.stock ?? 1)))
 const soldOut = computed(() => !variant.value?.stock)
+const saves = computed(() => saving(props.bean))
 
 // 換豆子，或客人還沒動手（先顯示的是上次看的庫存），就選第一個有貨的。選好的重量看到一半賣完，不自動換成另一種（價格不同），由客人自己改；全賣完才收起
 watch(
@@ -115,21 +116,24 @@ onBeforeUnmount(() => {
         type="submit"
         :disabled="soldOut"
         :loading="adding"
-        class="whitespace-nowrap max-lg:min-h-15 max-lg:px-2"
+        class="whitespace-nowrap max-lg:px-2"
         :class="{ stamped: done }"
       >
         <template v-if="done">已加入</template>
         <template v-else-if="soldOut">售完</template>
-        <span v-else class="flex items-center gap-x-2 max-lg:flex-col"
-          >加入購物車<b class="tabular-nums">{{ price(variant.price * quantity) }}</b></span
+        <!-- 窄的時候放不下金額，改寫在下面那行 -->
+        <template v-else
+          >加入購物車<b class="tabular-nums max-lg:hidden">{{ price(variant.price * quantity) }}</b></template
         >
       </AppButton>
     </div>
     <p class="mt-2 min-h-[1.7em]">
-      <span v-if="soldOut" class="text-zhu-deep">這個重量剛賣完，可以改選另一種。</span>
-      <span v-else-if="variant.stock <= FEW" class="text-zhu-deep">只剩 {{ variant.stock }} 包。</span>
-      <template v-else-if="quantity >= MOST">一次最多買 {{ MOST }} 包。</template>
-      賣的是整顆咖啡豆，沒有磨粉。
+      <span v-if="soldOut" class="text-zhu-deep">這個重量剛賣完，可以改選另一種。</span
+      ><span v-else-if="variant.stock <= FEW" class="text-zhu-deep">只剩 {{ variant.stock }} 包。</span
+      ><template v-else-if="quantity >= MOST">一次最多買 {{ MOST }} 包。</template
+      ><span v-if="!soldOut && quantity > 1" class="lg:hidden"
+        >{{ quantity }} 包共 {{ price(variant.price * quantity) }}。</span
+      ><template v-if="saves">1 磅比兩包半磅省 {{ price(saves) }}。</template>賣的是整顆咖啡豆，沒有磨粉。
     </p>
   </form>
   <div v-else ref="spot" class="border-y-4 border-zhu py-5">

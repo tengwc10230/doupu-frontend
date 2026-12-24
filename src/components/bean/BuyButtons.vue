@@ -1,72 +1,69 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import ChoiceGroup from '@/components/ui/ChoiceGroup.vue'
 import { useSession } from '@/composables/useSession'
 import { WEIGHTS, beanTitle } from '@/lib/labels'
+import { inStock } from '@/lib/beans'
 import { price } from '@/lib/format'
 
-/** 兩種重量各一顆按鈕，按一下加入一包。成功後發出 added。 */
+/** 小卡片用的購買：選重量，按一下加入一包。成功後發出 added。 */
 const props = defineProps({ bean: { type: Object, required: true } })
 const emit = defineEmits(['added'])
 const { addToCart } = useSession()
-const busy = ref(null)
-const done = ref(null)
+const weight = ref(null)
+const busy = ref(false)
+const done = ref(false)
+let timer
 
-async function buy(v) {
+const options = computed(() =>
+  props.bean.variants.map((v) => ({
+    value: v.weight,
+    label: WEIGHTS[v.weight].label,
+    note: v.stock ? price(v.price) : '售完',
+    disabled: !v.stock,
+  })),
+)
+watch(
+  () => props.bean.id,
+  () => {
+    weight.value = options.value.find((o) => !o.disabled)?.value ?? null
+    done.value = false
+  },
+  { immediate: true },
+)
+
+async function buy() {
   if (busy.value) return
-  busy.value = v.id
+  busy.value = true
+  const v = props.bean.variants.find((o) => o.weight === weight.value)
   const ok = await addToCart({
     variantId: v.id,
     productId: props.bean.id,
     quantity: 1,
     label: `${beanTitle(props.bean)}，${WEIGHTS[v.weight].label}\u00a01\u00a0包`,
   })
-  busy.value = null
+  busy.value = false
   if (!ok) return
   emit('added')
-  done.value = v.id
-  setTimeout(() => (done.value = null), 1400)
+  done.value = true
+  clearTimeout(timer)
+  timer = setTimeout(() => (done.value = false), 1800)
 }
+onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div data-buy class="flex gap-2.5">
-    <button
-      v-for="v in bean.variants"
-      :key="v.id"
-      type="button"
-      class="buy"
-      :class="{ done: done === v.id }"
-      :disabled="!v.stock"
-      :aria-busy="busy === v.id"
-      :aria-label="`${beanTitle(bean)}，${WEIGHTS[v.weight].label}，${v.stock ? `${price(v.price)}，加入購物車` : '售完'}`"
-      @click="buy(v)"
+  <div data-buy>
+    <ChoiceGroup v-model="weight" legend="重量" hide-legend :options="options" />
+    <AppButton
+      block
+      class="mt-2.5"
+      :class="{ 'border-zhu-field! bg-zhu-field! text-white!': done }"
+      :disabled="!inStock(bean)"
+      :loading="busy"
+      @click="buy"
+      >{{ !inStock(bean) ? '售完' : done ? '已加入' : '加入購物車' }}</AppButton
     >
-      <template v-if="done === v.id">已加入</template>
-      <template v-else>
-        <span class="block"
-          >{{ WEIGHTS[v.weight].label }} <b>{{ v.stock ? price(v.price) : '售完' }}</b></span
-        >
-        <span v-if="v.stock" class="mt-1 block">加入購物車</span>
-      </template>
-    </button>
   </div>
 </template>
-
-<style scoped>
-@reference '@/assets/main.css';
-@layer components {
-  .buy {
-    @apply min-h-17 flex-1 basis-0 border-2 border-mo px-2 leading-tight whitespace-nowrap transition-colors duration-150 hover:bg-mo hover:text-paper;
-  }
-  .buy[aria-busy='true'] {
-    @apply cursor-progress bg-paper-dim text-mo;
-  }
-  .buy:disabled {
-    @apply cursor-not-allowed border-mo-soft bg-transparent text-mo-soft;
-  }
-  .done,
-  .done:hover {
-    @apply border-zhu-field bg-zhu-field text-white;
-  }
-}
-</style>

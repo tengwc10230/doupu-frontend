@@ -192,8 +192,9 @@ async function putBack(item) {
             <dd class="whitespace-nowrap tabular-nums">{{ price(item.subtotal) }}</dd>
           </div>
         </dl>
-        <p class="flex items-baseline justify-between gap-4 pt-3">
-          總計，含運費<b class="text-[2.125rem] leading-tight tabular-nums">{{ price(cart.total) }}</b>
+        <p class="flex justify-between gap-4 pt-3">運費<span>免運費</span></p>
+        <p class="flex items-baseline justify-between gap-4 pt-1">
+          總計<b class="text-[2.125rem] leading-tight tabular-nums">{{ price(cart.total) }}</b>
         </p>
         <p v-if="blocked" class="mt-3 text-zhu-deep">
           有 {{ blocked }} 項現在買不到，沒有算進總計。處理好才能往下填。
@@ -202,7 +203,9 @@ async function putBack(item) {
         <AppButton v-else block disabled class="mt-5">{{
           cart.syncing ? '正在存數量' : next.label
         }}</AppButton>
-        <p v-if="!owner" class="mt-3">登入或註冊後，購物車會留著。</p>
+        <p class="mt-3">
+          <template v-if="!owner">登入或註冊後，購物車會留著。</template>這是作品展示，不會真的收款或出貨。
+        </p>
       </template>
     </TearSheet>
   </div>

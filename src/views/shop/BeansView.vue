@@ -44,15 +44,18 @@ const paging = computed(() => {
 <template>
   <div class="page pb-20 md:pb-28">
     <header
-      class="grid grid-cols-[minmax(0,1fr)] items-end gap-x-10 gap-y-4 pt-8 pb-6 md:grid-cols-[1fr_minmax(18rem,26rem)] md:pt-14 md:pb-9"
+      class="grid grid-cols-[minmax(0,1fr)] items-end gap-x-10 gap-y-4 pt-8 pb-6 md:grid-cols-[1fr_minmax(18rem,26rem)] md:pt-7 md:pb-5"
     >
-      <h1 class="headline">全部豆子</h1>
+      <h1 class="headline md:text-[3.25rem]">全部豆子</h1>
       <SearchBox v-model="q" />
     </header>
 
     <FilterTable v-model:roast="roast" v-model:flavor="flavor" :active="active" @clear="clear" />
 
-    <div id="list" class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 pb-4 md:gap-x-6 md:pt-4">
+    <div
+      id="list"
+      class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 pb-4 md:gap-x-6 md:pt-2.5 md:pb-2.5"
+    >
       <p role="status" class="mr-auto">
         {{ summary }}<span class="max-md:sr-only">{{ paging }}</span>
         <button v-if="active" type="button" class="link ml-3 min-h-11 max-md:hidden" @click="clear">

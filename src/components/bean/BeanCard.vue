@@ -2,12 +2,13 @@
 import { computed } from 'vue'
 import BeanNotes from './BeanNotes.vue'
 import BeanPlate from './BeanPlate.vue'
+import BeanText from './BeanText.vue'
 import RoastMark from './RoastMark.vue'
 import { FLAVORS, PROCESSES, ROASTS, beanTitle } from '@/lib/labels'
 import { price } from '@/lib/format'
 import { inStock } from '@/lib/beans'
 
-/** 圖鑑裡的一格：圖版、豆名、烘焙度、風味、價格，整格都能點 */
+/** 圖鑑裡的一格，整格都能點。先看豆名和烘焙度，再看喝起來像什麼、多少錢，分類最淡 */
 const props = defineProps({ bean: { type: Object, required: true } })
 const soldOut = computed(() => !inStock(props.bean))
 </script>
@@ -25,16 +26,12 @@ const soldOut = computed(() => !inStock(props.bean))
           class="after:absolute after:inset-0"
           :aria-label="beanTitle(bean)"
         >
-          <span class="block font-text text-[0.72em] leading-normal font-normal">{{ bean.country }}</span>
-          {{ bean.name }}
+          <span class="country">{{ bean.country }}<RoastMark :roast="bean.roast" /></span>
+          <BeanText :text="`${bean.name}｜${ROASTS[bean.roast].label}`" />
         </RouterLink>
       </h3>
-      <p class="roast"><RoastMark :roast="bean.roast" />{{ ROASTS[bean.roast].label }}</p>
-      <p>
-        {{ FLAVORS[bean.flavor].label
-        }}<span class="max-md:hidden">，{{ PROCESSES[bean.process].label }}</span>
-      </p>
       <p class="notes"><BeanNotes :notes="bean.notes" /></p>
+      <p class="kind">{{ FLAVORS[bean.flavor].label }}，{{ PROCESSES[bean.process].label }}</p>
       <p class="price">
         <b>{{ price(bean.minPrice) }}</b> 起
       </p>
@@ -52,13 +49,16 @@ const soldOut = computed(() => !inStock(props.bean))
     @apply flex flex-1 flex-col px-1.5 pt-3 pb-2 text-[1rem] leading-relaxed md:px-2 md:text-[1.0625rem];
   }
   h3 {
-    @apply mb-2 text-[1.25rem] md:text-[1.4375rem];
+    @apply mb-1.5 text-[1.25rem] md:text-[1.4375rem];
   }
-  .roast {
-    @apply flex items-center gap-2;
+  .country {
+    @apply flex items-center justify-between gap-2 font-text text-[1rem] leading-normal font-normal;
   }
   .notes {
-    @apply mb-2;
+    @apply text-[1.0625rem] leading-snug md:text-[1.1875rem];
+  }
+  .kind {
+    @apply mt-1 mb-2 text-[0.9375rem] leading-snug text-mo-soft;
   }
   .price {
     @apply mt-auto;

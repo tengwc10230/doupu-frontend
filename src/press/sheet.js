@@ -71,6 +71,7 @@ export class Sheet {
     this.slip = 1
     this.run = 0
     this.under = null // 重印時墊在下面的舊圖
+    this.first = 0 // 最先滾的那一色
   }
 
   load({ plates, scale, inks }) {
@@ -94,8 +95,8 @@ export class Sheet {
     c.fillStyle = PAPER
     c.fillRect(0, 0, canvas.width, canvas.height)
     // 第一支滾筒還沒到的地方，舊圖留著
-    const left = Math.round(P + W * (1 - this.p[0]))
-    if (this.under && this.p[0] < 1)
+    const left = Math.round(P + W * (1 - this.p[this.first]))
+    if (this.under && this.p[this.first] < 1)
       c.drawImage(this.under, 0, 0, left, canvas.height, 0, 0, left, canvas.height)
     c.globalCompositeOperation = 'multiply'
     this.p.forEach((p, i) => {
@@ -156,8 +157,9 @@ export class Sheet {
     this.run++
   }
 
-  /** 四色由右往左套印，最後套準。每色滾 pass 毫秒，下一色晚 gap 毫秒進場；gap 是 0 就一趟印完 */
-  async print({ pass, gap }) {
+  /** 四色由右往左套印，最後套準。每色滾 pass 毫秒，下一色晚 gap 毫秒進場；gap 是 0 就一趟印完。turns 是印的順序 */
+  async print({ pass, gap, turns = [0, 1, 2, 3] }) {
+    this.first = turns[0]
     if (reduced()) return this.settle()
     const id = ++this.run
     this.under = copy(this.canvas)
@@ -166,7 +168,7 @@ export class Sheet {
     this.draw()
     const total = pass + gap * 3
     const step = (k) => {
-      this.p = this.goal.map((g, i) => g * inout(clamp((k * total - i * gap) / pass)))
+      this.p = this.goal.map((g, i) => g * inout(clamp((k * total - turns.indexOf(i) * gap) / pass)))
       this.draw([0, 1, 2, 3].filter((i) => this.p[i] > 0 && this.p[i] < 1))
     }
     if (!(await this.animate(total, step, id))) return

@@ -6,9 +6,9 @@ import { order, pixelRatio } from '@/press/studio'
 import { claimFirst } from '@/press/once'
 import { Sheet } from '@/press/sheet'
 
-/** 開場：藤黃、朱砂、花青、松煙依序印上，可以抽掉任一塊色版，也可以重印 */
+/** 開場：朱砂、藤黃、花青、松煙依序印上（朱砂先，書名一開始就看得清楚），可以抽掉任一塊色版，也可以重印 */
 const PAD = 8 // 圖版四周留給沒套準的墨
-const PRINT = { pass: 1500, gap: 900 } // 前一色走到六成，下一色進場，共 4.2 秒
+const PRINT = { pass: 1500, gap: 900, turns: [1, 0, 2, 3] } // 前一色走到六成，下一色進場，共 4.2 秒
 const frame = useTemplateRef('frame')
 const canvas = useTemplateRef('canvas')
 const inks = reactive(

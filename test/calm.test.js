@@ -75,6 +75,19 @@ describe('印刷動畫', () => {
     expect(partial.every(([, sx, , w]) => sx + w === W)).toBe(true)
   })
 
+  it('可以指定先印哪一色：重印時舊圖跟著最先滾的那一色退場', async () => {
+    const canvas = fakeCanvas()
+    const { sheet, plates } = sheetWith(canvas)
+    sheet.settle()
+    canvas.calls.length = 0
+    sheet.print({ pass: 1500, gap: 900, turns: [1, 0, 2, 3] })
+    await play(750)
+    expect(sheet.p[1]).toBeGreaterThan(0.4)
+    expect(sheet.p[0]).toBe(0)
+    const old = canvas.calls.filter((a) => !plates.includes(a[0])).at(-1)
+    expect(old[3]).toBe(Math.round(W * (1 - sheet.p[1])))
+  })
+
   it('間隔是 0 就四色一趟印完', async () => {
     const { sheet } = sheetWith(fakeCanvas())
     sheet.print({ pass: 1000, gap: 0 })

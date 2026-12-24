@@ -2,6 +2,7 @@
 import { computed, useTemplateRef } from 'vue'
 import { usePlate } from '@/composables/usePlate'
 import { plateFields } from '@/press/studio'
+import { skyOf } from '@/press/sky'
 import { pickMotifs } from '@/press/flavors'
 import { FLAVORS, PROCESSES, ROASTS } from '@/lib/labels'
 
@@ -30,7 +31,7 @@ const alt = computed(() => {
   <canvas
     ref="canvas"
     class="block w-full bg-paper-dim"
-    :style="{ aspectRatio: ratio }"
+    :style="{ aspectRatio: ratio, background: print ? undefined : skyOf(bean) }"
     :role="decorative ? undefined : 'img'"
     :aria-label="decorative ? undefined : alt"
     :aria-hidden="decorative || undefined"

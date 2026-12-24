@@ -226,8 +226,9 @@ function useLast() {
               <span class="whitespace-nowrap tabular-nums">{{ price(item.subtotal) }}</span>
             </li>
           </ul>
-          <p class="flex items-baseline justify-between gap-4 pt-3">
-            總計，含運費<b class="text-[2.125rem] leading-tight tabular-nums">{{ price(bag.total) }}</b>
+          <p class="flex justify-between gap-4 pt-3">運費<span>免運費</span></p>
+          <p class="flex items-baseline justify-between gap-4 pt-1">
+            總計<b class="text-[2.125rem] leading-tight tabular-nums">{{ price(bag.total) }}</b>
           </p>
           <InlineAlert v-if="already" class="mt-4">
             上一張訂單先前就送出了，收件資料不會再改，現在的狀況請看「我的訂單」。購物車裡的還要買的話，可以再送出一張新的。

@@ -6,6 +6,16 @@ const STEPS = Object.keys(ROASTS)
 export const inStock = (bean) => bean.variants.some((v) => v.stock > 0)
 export const variantOf = (bean, weight) => bean.variants.find((v) => v.weight === weight)
 
+/** 買 1 磅比兩包半磅省多少；其中一種沒貨，或沒有比較便宜，就是 0 */
+export function saving(bean) {
+  const [half, one] = ['half_pound', 'one_pound'].map((w) => variantOf(bean, w))
+  return half?.stock && one?.stock ? Math.max(0, half.price * 2 - one.price) : 0
+}
+
+/** 首頁預覽一開始放哪一支：有貨，而且不在旁邊的最新上架裡 */
+export const firstPick = (beans, newest) =>
+  beans.find((b) => inStock(b) && !newest.includes(b)) ?? beans.find(inStock) ?? beans[0] ?? null
+
 const roastGap = (a, b) => Math.abs(STEPS.indexOf(a) - STEPS.indexOf(b))
 
 /** 查無結果時的鄰近選項：有貨、風味優先對上，再來烘焙度最近。都沒貨就回 null。 */

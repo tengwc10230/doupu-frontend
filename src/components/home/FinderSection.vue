@@ -5,11 +5,11 @@ import RoastMark from '@/components/bean/RoastMark.vue'
 import PickCard from './PickCard.vue'
 import PickSheet from './PickSheet.vue'
 import { useCatalog } from '@/composables/useCatalog'
-import { inStock } from '@/lib/beans'
+import { firstPick, inStock } from '@/lib/beans'
 import { FLAVORS, ROASTS, toOptions } from '@/lib/labels'
 
 /** 檢索表：左邊選烘焙度，上面選風味。格裡放支數和兩支豆子，選豆就換成那一支的圖版。 */
-const { beans, status, error, load } = useCatalog()
+const { beans, newest, status, error, load } = useCatalog()
 const roasts = toOptions(ROASTS)
 const flavors = toOptions(FLAVORS)
 
@@ -33,7 +33,7 @@ onMounted(() => {
     onSheet.value = null
   })
 })
-watch(beans, (list) => (selected.value ??= list.find(inStock) ?? list[0] ?? null), { immediate: true })
+watch(beans, (list) => (selected.value ??= firstPick(list, newest.value)), { immediate: true })
 
 function choose(bean) {
   selected.value = bean
@@ -49,7 +49,7 @@ function choose(bean) {
       <div>
         <h2 id="find-title" class="headline">先問兩件事</h2>
         <p class="mt-3 max-w-[25em]">
-          烘到幾分？喝起來像什麼？左邊選烘焙度，上面選風味，交會的那一格就是你的豆子。
+          烘到幾分？喝起來像什麼？左邊選烘焙度，上面選風味，交會的那一格就是你的豆子。點豆名，看那一支的圖。
         </p>
 
         <div v-if="status === 'error'" role="alert" class="mt-8 border-y-4 border-mo py-8">
@@ -95,6 +95,7 @@ function choose(bean) {
                     <strong class="bean-name">{{ b.name }}</strong>
                   </button>
                   <RouterLink
+                    v-if="cell(r, f).length > 2"
                     :to="{ path: '/beans', query: { roast: r.value, flavor: f.value } }"
                     class="more"
                     :aria-label="`${r.label}、${f.label}，看全部 ${cell(r, f).length} 支`"
@@ -108,7 +109,7 @@ function choose(bean) {
           </tbody>
         </table>
         <p class="mt-4">
-          <template v-if="status === 'ready'">點豆名，看那一支的圖。空著的格子目前沒有豆子。</template>
+          <template v-if="status === 'ready'">空著的格子目前沒有豆子。</template>
           <template v-else-if="status === 'loading'">正在排版</template>
         </p>
       </div>
@@ -152,7 +153,10 @@ function choose(bean) {
     @apply block min-h-14 w-full px-2 py-1.5 text-left leading-tight transition-colors duration-150 hover:bg-[#ffd65c] md:px-3.5;
   }
   .pick strong {
-    @apply text-[1rem] leading-tight md:text-[1.125rem];
+    @apply text-[1rem] leading-tight underline decoration-mo/45 decoration-1 underline-offset-4 md:text-[1.125rem];
+  }
+  .pick:hover strong {
+    @apply decoration-mo decoration-2;
   }
   .pick[aria-pressed='true'] {
     @apply bg-paper;
