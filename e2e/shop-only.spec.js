@@ -22,7 +22,7 @@ test('只用鍵盤：從商品頁走到送出訂單', async ({ page, member, bro
     }
     throw new Error(`用 Tab 走不到 ${test}`)
   }
-  await tabTo(/放進購物車/)
+  await tabTo(/加入購物車/)
   await page.keyboard.press('Enter')
   await expect(page.getByRole('link', { name: '購物車，1 包' })).toBeVisible()
   await page.goto('/cart')
