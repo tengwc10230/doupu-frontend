@@ -2,6 +2,22 @@
 
 線上咖啡豆商店。Vue 3.5（Composition API）、Vite 8、Tailwind CSS 4、Vue Router、Pinia、Vitest。
 
+作品展示用，付款走綠界測試環境，不會真的收款或出貨。
+
+- 商店：https://doupu-frontend.vercel.app
+- API 文件：https://doupu-backend.vercel.app/api/docs
+- 後端原始碼：https://github.com/tengwc10230/doupu-backend
+
+## 測試帳號
+
+| 身分 | Email | 密碼 |
+|---|---|---|
+| 一般會員 | `member@doupu.example` | `doupu-member-2026` |
+| 管理員 | `admin@doupu.example` | `doupu-admin-2026` |
+
+付款用綠界公開的測試卡：`4311-9522-2222-2222`，有效期限填未來任一月份，安全碼任意三碼，簡訊驗證碼 `1234`。
+請不要填真的卡號、地址或電話。測試帳號任何人都能用，資料會不定期恢復原狀。
+
 ## 啟動
 
 ```sh
@@ -11,6 +27,8 @@ npm run dev            # http://localhost:5173
 npm test
 npm run build
 ```
+
+部署在 Vercel，`VITE_API_URL` 設為 `https://doupu-backend.vercel.app/api`。這個值在建置時寫入，改了要重新部署。
 
 ## 目錄
 
