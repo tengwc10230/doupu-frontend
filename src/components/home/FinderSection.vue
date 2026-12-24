@@ -26,7 +26,7 @@ const selected = shallowRef(null) // 桌機右側的卡片
 const onSheet = shallowRef(null) // 手機底部的卡片
 const wide = ref(true)
 onMounted(() => {
-  const query = matchMedia('(width >= 64rem)')
+  const query = matchMedia('(min-width: 64rem)')
   wide.value = query.matches
   query.addEventListener('change', (e) => {
     wide.value = e.matches

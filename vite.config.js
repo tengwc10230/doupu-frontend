@@ -19,5 +19,7 @@ export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: { port: 5173, strictPort: true },
   worker: { format: 'es' },
+  // 2022 年春天以後的瀏覽器。沒設的話 @media (width >= 48rem) 會原樣輸出，iOS 16.3 以前看不懂，手機版面會跑掉
+  build: { target: ['chrome99', 'edge99', 'safari15.4', 'ios15.4', 'firefox97'] },
   test: { environment: 'jsdom', include: ['test/**/*.test.js'] },
 })

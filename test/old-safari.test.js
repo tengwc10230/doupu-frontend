@@ -67,3 +67,18 @@ it('雲在沒有 roundRect 的瀏覽器也畫得出來', async () => {
   expect(calls.flat().every(Number.isFinite)).toBe(true)
   expect(painted).toEqual(['線', '面', '線'])
 })
+
+it('瀏覽器舊到樣式都讀不到：說清楚要更新，不要留一頁沒反應的按鈕；夠新的不打擾', () => {
+  const script = readFileSync('index.html', 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1]
+  expect(script).not.toMatch(/=>|`|\b(const|let)\b|\?\.|\?\?/) // 給舊瀏覽器跑的，只能用舊寫法
+  const run = () => {
+    document.body.innerHTML = '<div id="app"></div>'
+    new Function(script)()
+    return document.body.textContent
+  }
+  vi.stubGlobal('CSSLayerBlockRule', undefined)
+  delete window.CSSLayerBlockRule
+  expect(run()).toContain('請更新')
+  vi.stubGlobal('CSSLayerBlockRule', class {})
+  expect(run()).toBe('')
+})

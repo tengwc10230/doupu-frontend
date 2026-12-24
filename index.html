@@ -11,6 +11,17 @@
   <body>
     <div id="app"></div>
     <noscript>豆譜需要 JavaScript 才能顯示豆子。</noscript>
+    <script>
+      // iOS 15.3、Chrome 98 以前讀不到樣式，按鈕也不會動。這段要讓舊瀏覽器跑，只能用舊寫法
+      if (!('CSSLayerBlockRule' in window)) {
+        var note = document.createElement('p')
+        note.setAttribute('role', 'alert')
+        note.style.cssText = 'margin:0;padding:20px;background:#17191d;color:#fff;font:18px/1.7 sans-serif'
+        note.textContent =
+          '這個瀏覽器的版本太舊，豆譜沒辦法正常顯示。請更新瀏覽器或手機系統，或換一台裝置再打開。'
+        document.body.insertBefore(note, document.body.firstChild)
+      }
+    </script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
