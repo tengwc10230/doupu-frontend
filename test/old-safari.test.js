@@ -47,3 +47,23 @@ it('不用舊版 iOS、Firefox 沒有的寫法：頁面會打不開或圖版空�
   )
   expect(bad).toEqual([])
 })
+
+it('雲在沒有 roundRect 的瀏覽器也畫得出來', async () => {
+  const calls = []
+  class OldPath {
+    moveTo() {}
+    lineTo() {}
+    closePath() {}
+    arc(...a) {
+      calls.push(a)
+    }
+  }
+  vi.stubGlobal('Path2D', OldPath)
+  const { cloud } = await import('../src/press/scenery.js')
+  const painted = []
+  cloud({ stroke: () => painted.push('線'), fill: () => painted.push('面') }, 10, 10, 200, 1, 7)
+  vi.unstubAllGlobals()
+  expect(calls.length).toBeGreaterThanOrEqual(4)
+  expect(calls.flat().every(Number.isFinite)).toBe(true)
+  expect(painted).toEqual(['線', '面', '線'])
+})
