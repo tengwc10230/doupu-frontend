@@ -73,16 +73,19 @@ describe('登入頁', () => {
     expect(localStorage.getItem('doupu.token')).toBe('T1')
   })
 
-  it('說出登入後會放進購物車的那一包，換到註冊頁也不會忘記原頁', async () => {
-    sessionStorage.setItem(
-      'doupu.pending',
-      JSON.stringify({ variantId: 1, quantity: 1, label: '肯亞 涅里｜淺焙，半磅', savedAt: Date.now() }),
-    )
-    const router = await visit('/login?redirect=/beans/3')
-    expect(text()).toContain('肯亞 涅里｜淺焙，半磅')
+  it('說出購物車裡的豆子會留著，換到註冊頁也不會忘記原頁', async () => {
+    const saved = { variantId: 10, productId: 3, quantity: 2, weight: 'half_pound', product: bean }
+    localStorage.setItem('doupu.guest', JSON.stringify([saved]))
+    const router = await visit('/login?redirect=/checkout')
+    expect(text()).toContain('購物車裡的 2 包')
     await press('註冊新帳號')
-    expect(router.currentRoute.value.fullPath).toBe('/register?redirect=/beans/3')
-    expect(text()).toContain('肯亞 涅里｜淺焙，半磅')
+    expect(router.currentRoute.value.fullPath).toBe('/register?redirect=/checkout')
+    expect(text()).toContain('購物車裡的 2 包')
+  })
+
+  it('購物車是空的就不提', async () => {
+    await visit('/login')
+    expect(text()).not.toContain('購物車裡的')
   })
 })
 

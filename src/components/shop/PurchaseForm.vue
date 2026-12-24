@@ -55,7 +55,12 @@ async function submit() {
   touched = true
   adding.value = true
   const label = `${beanTitle(props.bean)}，${WEIGHTS[weight.value].label}\u00a0${quantity.value}\u00a0包`
-  const ok = await addToCart({ variantId: variant.value.id, quantity: quantity.value, label })
+  const ok = await addToCart({
+    variantId: variant.value.id,
+    productId: props.bean.id,
+    quantity: quantity.value,
+    label,
+  })
   adding.value = false
   emit('added')
   if (!ok) return

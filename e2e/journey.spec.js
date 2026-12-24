@@ -24,7 +24,10 @@ test('第一次來的客人：挑豆子、註冊、改購物車、付款、看�
   await expect(page.getByRole('heading', { level: 1 })).toContainText('喜拉朵')
   await page.locator('[data-buy] button[type=submit]').click()
 
-  // 沒登入：帶去登入，改註冊，原本的豆子要自動放進去
+  // 沒登入也能加入、看購物車；結帳才登入，改註冊，購物車要跟著帳號
+  await expect(page.getByRole('link', { name: '購物車，1 包' })).toBeVisible()
+  await page.getByRole('link', { name: '購物車，1 包' }).click()
+  await page.getByRole('link', { name: '登入後結帳' }).click()
   await expect(page).toHaveURL(/\/login/)
   await page.getByRole('main').getByRole('link', { name: '註冊新帳號' }).click()
   const email = newEmail()
@@ -32,10 +35,11 @@ test('第一次來的客人：挑豆子、註冊、改購物車、付款、看�
   await page.getByLabel('電子郵件').fill(email)
   await page.getByLabel('密碼', { exact: true }).fill(PASSWORD)
   await page.getByRole('button', { name: '註冊', exact: true }).click()
+  await expect(page).toHaveURL(/\/checkout/)
   await expect(page.getByRole('link', { name: '購物車，1 包' })).toBeVisible()
 
   await page.getByRole('link', { name: '購物車，1 包' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: '購物車' })).toBeVisible() // 商品頁也有「增加一包」，要等換頁
+  await expect(page.getByRole('heading', { level: 1, name: '購物車' })).toBeVisible() // 結帳頁也有品項，要等換頁
   const token = await page.evaluate(() => localStorage.getItem('doupu.token'))
   const saved = async () => (await call('GET', '/cart', { token })).body.items.map((i) => i.quantity)
   await page.getByRole('main').getByRole('button', { name: '增加一包' }).click()

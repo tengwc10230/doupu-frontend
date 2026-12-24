@@ -12,7 +12,8 @@ export function cartChanges(before, after) {
   const gone = before.filter((i) => !find(after, i)).map((i) => `「${itemLabel(i)}」已經不在購物車裡了。`)
   const repriced = after.flatMap((now) => {
     const was = find(before, now)
-    return was && was.price !== now.price
+    // 訪客的豆子下架後就讀不到價格，那不是變價
+    return was && was.price !== now.price && was.price !== null && now.price !== null
       ? `「${itemLabel(now)}」的價格從 ${price(was.price)}變成 ${price(now.price)}。`
       : []
   })

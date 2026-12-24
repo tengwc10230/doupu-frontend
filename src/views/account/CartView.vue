@@ -27,19 +27,24 @@ const list = ref(null)
 if (cart.status !== 'loading') cart.load() // 價格和庫存可能變了
 
 // 不管是按加減、重新整理還是切回分頁才發現的，豆子不見或價格變了都要說；數量自己看得到
-const owner = auth.user.id
+const owner = auth.user?.id ?? null // 訪客是 null
+const sameOwner = () => (auth.user?.id ?? null) === owner
 const removing = new Set() // 自己按移除的不用說
 let seen = cartSeen.read(owner)
 watch(
   () => cart.status === 'ready' && cart.items,
   (items) => {
-    if (!items || auth.user?.id !== owner) return
+    if (!items || !sameOwner()) return
     if (seen) {
       const { gone, repriced } = cartChanges(
         seen.filter((i) => !removing.has(i.variantId)),
         items,
       )
-      const why = gone.length ? '可能是店家刪除了、在別處移除了，或剛才已經下單。' : ''
+      const why = !gone.length
+        ? ''
+        : owner
+          ? '可能是店家刪除了、在別處移除了，或剛才已經下單。'
+          : '可能是在別的分頁移除了。'
       const news = [...gone, why, ...repriced].join('')
       if (news) toast.show(news, { duration: 10_000 })
     }
@@ -54,7 +59,7 @@ const unpaid = ref(null)
 watch(
   () => cart.status === 'ready' && !cart.items.length,
   async (empty) => {
-    if (!empty) return
+    if (!empty || !owner) return
     const { items } = await api
       .get('/orders', { query: { page: 1, pageSize: 5 } })
       .catch(() => ({ items: [] }))
@@ -63,11 +68,14 @@ watch(
   { immediate: true },
 )
 
+const next = owner
+  ? { label: '填收件資料', to: '/checkout' }
+  : { label: '登入後結帳', to: { name: 'login', query: { redirect: '/checkout' } } }
 const blocked = computed(() => cart.items.filter((i) => !i.available).length)
 
 /** 說明留在那一列；那一列已經不在就用提示訊息。登入過期由 App 處理。 */
 function explain(item, text) {
-  if (!auth.isLoggedIn) return
+  if (!sameOwner()) return
   if (cart.items.some((i) => i.id === item.id)) errors[item.id] = text
   else toast.error(text)
 }
@@ -114,9 +122,9 @@ async function remove(item, { clientX: x, clientY: y }) {
 
 async function putBack(item) {
   try {
-    await cart.add(item.variantId, item.quantity)
+    await cart.add(item.variantId, item.quantity, item.product.id)
   } catch (e) {
-    if (auth.isLoggedIn) toast.error(`${e.unsure ? '不確定放回去了沒有' : '沒有放回去'}：${e.message}`)
+    if (sameOwner()) toast.error(`${e.unsure ? '不確定放回去了沒有' : '沒有放回去'}：${e.message}`)
   }
 }
 </script>
@@ -140,7 +148,11 @@ async function putBack(item) {
       v-else-if="!cart.items.length"
       class="px-0!"
       title="購物車是空的"
-      message="先挑一支今天想沖的。放進來的豆子，換一台裝置登入也看得到。"
+      :message="
+        owner
+          ? '先挑一支今天想沖的。加入的豆子，換一台裝置登入也看得到。'
+          : '先挑一支今天想沖的，不用登入也能加入。以前用帳號加入的豆子，登入後就看得到。'
+      "
     >
       <p v-if="unpaid" class="w-full border-l-8 border-huang bg-white px-4 py-3">
         你剛才送出的豆子在訂單裡，還沒付款，保留到 {{ formatDate(unpaid.expiresAt) }}。
@@ -186,10 +198,11 @@ async function putBack(item) {
         <p v-if="blocked" class="mt-3 text-zhu-deep">
           有 {{ blocked }} 項現在買不到，沒有算進總計。處理好才能往下填。
         </p>
-        <AppButton v-if="cart.canCheckout" to="/checkout" block class="mt-5">填收件資料</AppButton>
+        <AppButton v-if="cart.canCheckout" :to="next.to" block class="mt-5">{{ next.label }}</AppButton>
         <AppButton v-else block disabled class="mt-5">{{
-          cart.syncing ? '正在存數量' : '填收件資料'
+          cart.syncing ? '正在存數量' : next.label
         }}</AppButton>
+        <p v-if="!owner" class="mt-3">登入或註冊後，購物車會留著。</p>
       </template>
     </TearSheet>
   </div>

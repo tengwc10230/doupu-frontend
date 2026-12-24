@@ -43,7 +43,10 @@ const problem = computed(() => {
       <p class="leading-snug">
         {{ FLAVORS[item.product.flavor].label }}，{{ PROCESSES[item.product.process].label }}
       </p>
-      <p class="leading-snug">{{ WEIGHTS[item.weight].label }}，一包 {{ price(item.price) }}</p>
+      <p class="leading-snug">
+        {{ WEIGHTS[item.weight].label
+        }}<template v-if="item.price !== null">，一包 {{ price(item.price) }}</template>
+      </p>
       <p v-if="!problem && item.stock <= 5" class="text-zhu-deep">只剩 {{ item.stock }} 包</p>
     </div>
     <div class="row">
@@ -58,7 +61,9 @@ const problem = computed(() => {
         @focusout="leave"
         @update:model-value="$emit('quantity', $event)"
       />
-      <p class="sum" :class="{ 'text-mo-soft line-through': problem }">{{ price(item.subtotal) }}</p>
+      <p class="sum" :class="{ 'text-mo-soft line-through': problem }">
+        {{ item.price === null ? '' : price(item.subtotal) }}
+      </p>
       <button
         type="button"
         class="drop link"

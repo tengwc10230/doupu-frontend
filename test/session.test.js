@@ -6,14 +6,22 @@ import { createAppRouter } from '@/router'
 import { useSession } from '@/composables/useSession'
 import { useAuthStore } from '@/stores/auth'
 import { useCartStore } from '@/stores/cart'
-import { usePendingStore } from '@/stores/pending'
 import { useToastStore } from '@/stores/toast'
 import { safePath } from '@/lib/safePath'
 import { cartOf, deferred, fail, fakeServer, json, member } from './helpers'
 import { settle, text, visit } from './page'
 
 let router, session, server
-const bean = { variantId: 11, quantity: 2, label: '衣索比亞 耶加雪菲｜淺焙，半磅' }
+const product = {
+  id: 3,
+  country: '衣索比亞',
+  name: '耶加雪菲',
+  roast: 'light',
+  flavor: 'floral_fruity',
+  process: 'washed',
+  variants: [{ id: 11, weight: 'half_pound', price: 450, stock: 9 }],
+}
+const bean = { variantId: 11, productId: 3, quantity: 2, label: '衣索比亞 耶加雪菲｜淺焙，半磅' }
 
 async function start(path) {
   const pinia = createPinia()
@@ -34,71 +42,106 @@ beforeEach(() => {
     'POST /auth/login': () => json(200, { token: 'T1', user: member }),
     'GET /auth/me': () => json(200, member),
     'GET /cart': () => json(200, cartOf()),
+    'GET /products/3': () => json(200, product),
     'POST /cart/items': ({ body }) => json(200, cartOf([1, body.quantity])),
   })
 })
 
-describe('未登入時記住要加的豆子', () => {
-  it('去登入，登入後加入並回到原頁', async () => {
-    await start('/beans/3?w=half')
-    expect(await session.addToCart(bean)).toBe(false)
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('login'))
-    expect(router.currentRoute.value.query.redirect).toBe('/beans/3?w=half')
-    expect(server.count('POST /cart/items')).toBe(0)
+describe('加入購物車，不用先登入', () => {
+  const guestBag = () => JSON.parse(localStorage.getItem('doupu.guest') ?? '[]')
 
+  it('留在原頁，提示和會員一樣', async () => {
+    await start('/beans/3?w=half')
+    expect(await session.addToCart(bean)).toBe(true)
+    expect(router.currentRoute.value.fullPath).toBe('/beans/3?w=half')
+    expect(useCartStore().count).toBe(2)
+    expect(useToastStore().list.at(-1)).toMatchObject({
+      message: '已加入購物車',
+      detail: bean.label,
+      action: { label: '看購物車', to: '/cart' },
+    })
+    expect(server.count('POST /cart/items')).toBe(0)
+  })
+
+  it('登入後合併，回到原頁', async () => {
+    await start('/beans/3')
+    await session.addToCart(bean)
+    await router.push('/login?redirect=/beans/3')
     await session.login({})
     expect(server.calls.find((c) => c.key === 'POST /cart/items').body).toEqual({
       variantId: 11,
       quantity: 2,
     })
     expect(useCartStore().count).toBe(2)
-    expect(router.currentRoute.value.fullPath).toBe('/beans/3?w=half')
-    expect(usePendingStore().item).toBeNull()
+    expect(router.currentRoute.value.path).toBe('/beans/3')
+    expect(guestBag()).toEqual([])
   })
 
-  it('登入頁重新整理後還記得', async () => {
-    await start('/beans/3')
-    await session.addToCart(bean)
-    await start('/login?redirect=/beans/3')
-    expect(usePendingStore().item).toMatchObject(bean)
-  })
-
-  it('後按的蓋掉先按的，超過 30 分鐘就忘記', async () => {
-    await start('/')
-    const pending = usePendingStore()
-    pending.remember(bean)
-    pending.remember({ ...bean, variantId: 12 })
-    expect(pending.item.variantId).toBe(12)
-    vi.useFakeTimers({ now: Date.now() + 31 * 60_000 })
-    expect(pending.take()).toBeNull()
-  })
-
-  it('加入失敗仍回到原頁並說明，之後不會再偷偷加', async () => {
+  it('合併失敗仍回到原頁並說明，之後不會再偷偷加', async () => {
     server.routes['POST /cart/items'] = () => fail(409, 'INSUFFICIENT_STOCK', { available: 0 })
     await start('/beans/3')
     await session.addToCart(bean)
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('login'))
+    await router.push('/login?redirect=/beans/3')
     await session.login({})
     expect(router.currentRoute.value.path).toBe('/beans/3')
     expect(useToastStore().list.at(-1)).toMatchObject({ tone: 'error' })
-    expect(usePendingStore().item).toBeNull()
+    expect(guestBag()).toEqual([])
   })
 
-  it('送出時才發現登入過期，也會記住並帶去登入', async () => {
+  it('庫存不夠：說原因和已經有幾包', async () => {
+    await start('/beans/3')
+    await session.addToCart(bean)
+    expect(await session.addToCart({ ...bean, quantity: 9 })).toBe(false)
+    expect(useToastStore().list.at(-1).message).toContain('購物車裡已經有 2 包')
+  })
+
+  it('斷線：沒有加入，可以再試一次', async () => {
+    server.routes['GET /products/3'] = () => Promise.reject(new TypeError())
+    await start('/beans/3')
+    expect(await session.addToCart(bean)).toBe(false)
+    expect(useToastStore().list.at(-1)).toMatchObject({ tone: 'error', action: { label: '再試一次' } })
+    expect(guestBag()).toEqual([])
+  })
+
+  it('送出時才發現登入過期：記住那一包並帶去登入，登入後加入', async () => {
     localStorage.setItem('doupu.token', 'T1')
     await start('/beans/3')
     await useAuthStore().restore()
     server.routes['POST /cart/items'] = () => fail(401, 'UNAUTHORIZED')
-    await session.addToCart(bean)
+    expect(await session.addToCart(bean)).toBe(false)
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('login'))
-    expect(usePendingStore().item).toMatchObject(bean)
+    expect(router.currentRoute.value.query.redirect).toBe('/beans/3')
+    expect(guestBag()).toMatchObject([{ variantId: 11, quantity: 2 }])
+    expect(useToastStore().list.some((t) => t.message === '已加入購物車')).toBe(false)
+    server.routes['POST /cart/items'] = ({ body }) => json(200, cartOf([1, body.quantity]))
+    await session.login({})
+    expect(useCartStore().count).toBe(2)
+    expect(router.currentRoute.value.path).toBe('/beans/3')
   })
 
-  it('登出會忘記', async () => {
-    await start('/beans/3')
-    usePendingStore().remember(bean)
+  it('登出會清空，沒合併完的也不留給下一位', async () => {
+    server.routes['POST /cart/items'] = () => fail(429, 'TOO_MANY')
+    await start('/login')
+    await session.addToCart(bean)
+    await session.login({})
+    expect(guestBag()).toHaveLength(1)
     await session.logout()
-    expect(usePendingStore().item).toBeNull()
+    expect(useCartStore().count).toBe(0)
+    expect(guestBag()).toEqual([])
+  })
+
+  it('合併到一半登出：沒加成功的也不放回去', async () => {
+    const answer = deferred()
+    server.routes['POST /cart/items'] = () => answer.promise
+    await start('/login')
+    await session.addToCart(bean)
+    const entering = session.login({})
+    await vi.waitFor(() => expect(server.count('POST /cart/items')).toBe(1))
+    await session.logout()
+    answer.resolve(fail(429, 'TOO_MANY'))
+    await entering
+    expect(guestBag()).toEqual([])
+    expect(useCartStore().count).toBe(0)
   })
 })
 
@@ -202,16 +245,20 @@ describe('進入限制', () => {
     expect(router.currentRoute.value.path).toBe('/orders/9')
   })
 
-  it('停在登入頁時別的分頁登入了：放進記住的豆子並離開', async () => {
-    sessionStorage.setItem('doupu.pending', JSON.stringify({ ...bean, savedAt: Date.now() }))
+  it('停在登入頁時別的分頁登入了：合併訪客購物車並離開', async () => {
+    const { variants, ...info } = product
+    localStorage.setItem(
+      'doupu.guest',
+      JSON.stringify([
+        { variantId: 11, productId: 3, quantity: 2, weight: variants[0].weight, product: info },
+      ]),
+    )
     const router = await visit('/login?redirect=/nope', {
       prepare: () => useAuthStore().followOtherTabs(),
     })
     localStorage.setItem('doupu.token', 'T1')
     window.dispatchEvent(new StorageEvent('storage', { key: 'doupu.token' }))
-    await settle()
-    await settle()
-    expect(router.currentRoute.value.path).toBe('/nope')
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/nope'))
     expect(server.count('POST /cart/items')).toBe(1)
   })
 
