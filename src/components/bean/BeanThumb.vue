@@ -19,6 +19,7 @@ const drawn = computed(() => {
     roast: b.roast,
     flavor: b.flavor,
     process: b.process ?? 'washed',
+    notes: b.notes,
   }
 })
 usePlate(canvas, () => ({ type: 'thumb', bean: drawn.value }))

@@ -2,6 +2,7 @@
 import { computed, useTemplateRef } from 'vue'
 import { usePlate } from '@/composables/usePlate'
 import { plateFields } from '@/press/studio'
+import { pickMotifs } from '@/press/flavors'
 import { FLAVORS, PROCESSES, ROASTS } from '@/lib/labels'
 
 /**
@@ -10,7 +11,7 @@ import { FLAVORS, PROCESSES, ROASTS } from '@/lib/labels'
  * 旁邊已經寫了豆名就加 decorative，報讀時略過。
  */
 const props = defineProps({
-  bean: { type: Object, required: true }, // 需要 id、country、name、roast、flavor、process
+  bean: { type: Object, required: true }, // 需要 id、country、name、roast、flavor、process、notes
   ratio: { type: String, default: '34 / 40' },
   print: Boolean,
   decorative: Boolean,
@@ -20,7 +21,8 @@ usePlate(canvas, () => ({ type: 'bean', bean: plateFields(props.bean) }), { prin
 
 const alt = computed(() => {
   const b = props.bean
-  return `${b.country} ${b.name}的圖版：山是${b.country}，天色是${ROASTS[b.roast].label}，天空刻線是${PROCESSES[b.process].label}，枝頭是${FLAVORS[b.flavor].label}`
+  const front = pickMotifs(plateFields(b).notes).map((m) => m.note)
+  return `${b.country} ${b.name}的圖版：山是${b.country}，天色是${ROASTS[b.roast].label}，天空刻線是${PROCESSES[b.process].label}，枝頭是${FLAVORS[b.flavor].label}${front.length ? `，前景是${front.join('和')}` : ''}`
 })
 </script>
 
