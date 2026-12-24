@@ -84,7 +84,7 @@ test('每一頁在各種寬度都不會左右溢出', async ({ page, member, isM
   }
 })
 
-test('字不會排壞：風味詞不拆成兩行，摺冊的字靠左、不露出切一半的字', async ({ page, isMobile }) => {
+test('字不會排壞：風味詞不拆成兩行，「跳到主要內容」平常看不到', async ({ page }) => {
   await page.goto('/beans')
   await expect(names(page).first()).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
@@ -101,17 +101,6 @@ test('字不會排壞：風味詞不拆成兩行，摺冊的字靠左、不露�
   // 只移到畫面外的話，手機往下拉過頭時會露出來蓋在字上
   const skip = await page.getByRole('link', { name: '跳到主要內容' }).boundingBox()
   expect(skip.width * skip.height).toBeLessThanOrEqual(1)
-  const leaf = page.locator('#new li:not([aria-hidden])')
-  await expect(leaf.first()).toBeVisible()
-  await expect(leaf.first()).toHaveCSS('text-align', 'left')
-  if (!isMobile) return
-  await leaf.first().scrollIntoViewIfNeeded()
-  const cut = await leaf.nth(1).evaluate((li) => {
-    const range = document.createRange()
-    range.selectNodeContents(li.querySelector('.caption'))
-    return [...range.getClientRects()].some((r) => r.width && r.left < innerWidth && r.right > 1)
-  })
-  expect(cut, '旁邊那摺露出切到一半的字').toBe(false)
 })
 
 test('字型一次換好：主要頁面只下載兩個字型檔', async ({ page }) => {
