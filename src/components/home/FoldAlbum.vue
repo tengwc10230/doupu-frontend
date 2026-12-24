@@ -82,7 +82,14 @@ onBeforeUnmount(() => observer?.disconnect())
   >
     <header class="page flex flex-wrap items-end gap-x-10 gap-y-4">
       <h2 id="new-title" class="headline">最新上架</h2>
-      <p class="max-w-[24em]">這是一本摺冊，山連著山。由右往左翻，第一摺最新。</p>
+      <p class="max-w-[24em]">
+        <span
+          v-for="part in ['這是一本摺冊，', '山連著山。', '由右往左翻，', '第一摺最新。']"
+          :key="part"
+          class="inline-block"
+          >{{ part }}</span
+        >
+      </p>
       <div v-if="status !== 'error'" class="flex gap-2.5 md:ml-auto">
         <button type="button" class="turn" :disabled="atEnd" @click="turn(1)">往左翻</button>
         <button type="button" class="turn" :disabled="atStart" @click="turn(-1)">翻回來</button>
@@ -123,7 +130,7 @@ onBeforeUnmount(() => observer?.disconnect())
     @apply min-h-12 min-w-26 border-2 border-paper transition-colors duration-150 hover:not-disabled:bg-paper hover:not-disabled:text-mo disabled:cursor-default disabled:border-paper/40 disabled:text-paper/55;
   }
   .fold {
-    @apply flex cursor-grab snap-x snap-proximity overflow-x-auto overscroll-x-contain px-gutter pt-10 pb-4 max-md:snap-mandatory;
+    @apply flex cursor-grab snap-x snap-proximity overflow-x-auto overscroll-x-contain px-gutter pt-10 pb-10 max-md:snap-mandatory;
     /* 手機上旁邊那摺只露出紙邊，不會露出切到一半的字；橫拿或小平板就並排，不然一摺會比畫面還高 */
     --leaf: calc(100vw - 2 * var(--spacing-gutter) - 6px);
     direction: rtl;

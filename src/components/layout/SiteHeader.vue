@@ -24,7 +24,7 @@ const loginLink = () => ({
       >
       <RouterLink to="/beans" class="item">找豆子</RouterLink>
       <RouterLink to="/#new" class="item max-md:hidden">最新上架</RouterLink>
-      <RouterLink to="/#legend" class="item max-md:hidden">凡例</RouterLink>
+      <RouterLink to="/#legend" class="item max-md:hidden">怎麼看圖</RouterLink>
       <span class="flex-1" />
       <AccountMenu v-if="auth.isLoggedIn" />
       <RouterLink v-else-if="auth.status === 'guest'" :to="loginLink()" class="item">登入</RouterLink>

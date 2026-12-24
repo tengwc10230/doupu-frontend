@@ -23,7 +23,17 @@ const keys = [
     aria-labelledby="legend-title"
   >
     <div class="page legend">
-      <h2 id="legend-title" class="headline">凡例</h2>
+      <header>
+        <h2 id="legend-title" class="headline">凡例</h2>
+        <p>
+          <span
+            v-for="part in ['怎麼看圖：', '山、天色、刻線、枝頭，', '各代表一件事。']"
+            :key="part"
+            class="inline-block"
+            >{{ part }}</span
+          >
+        </p>
+      </header>
       <div class="keys">
         <div v-for="key in keys" :key="key.kind" class="key">
           <h3>{{ key.title }}</h3>
@@ -52,8 +62,12 @@ const keys = [
     @apply grid gap-x-[clamp(28px,5vw,80px)] gap-y-7 lg:grid-cols-[1fr_auto];
   }
   /* 直排書的讀法：標題在最右邊，由右往左讀 */
-  h2 {
-    @apply lg:col-start-2 lg:row-start-1 lg:tracking-widest lg:[writing-mode:vertical-rl];
+  header {
+    @apply grid content-start gap-3 lg:col-start-2 lg:row-start-1 lg:gap-5 lg:[writing-mode:vertical-rl];
+  }
+  h2,
+  header p {
+    @apply lg:tracking-widest;
   }
   .keys {
     @apply grid gap-7 md:grid-cols-2 md:gap-10 lg:col-start-1 lg:row-start-1 lg:grid-cols-4 lg:gap-[clamp(20px,3vw,48px)] lg:[direction:rtl];

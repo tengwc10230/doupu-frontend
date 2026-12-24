@@ -6,7 +6,7 @@ import { FLAVORS, PROCESSES, ROASTS } from '@/lib/labels'
 
 /**
  * 一支豆子的圖版，由商品資料畫成，同一支永遠同一張。寬度跟著容器，ratio 決定高度。
- * print：看得到時四色套印（只用在選豆和商品頁首次出現），否則直接顯示成品。
+ * print：第一次看到時滾筒印一趟（只用在商品頁），否則直接顯示成品。換豆子一律淡化。
  * 旁邊已經寫了豆名就加 decorative，報讀時略過。
  */
 const props = defineProps({
@@ -16,7 +16,7 @@ const props = defineProps({
   decorative: Boolean,
 })
 const canvas = useTemplateRef('canvas')
-usePlate(canvas, () => ({ type: 'bean', bean: plateFields(props.bean) }), { print: () => props.print })
+usePlate(canvas, () => ({ type: 'bean', bean: plateFields(props.bean) }), { print: props.print })
 
 const alt = computed(() => {
   const b = props.bean

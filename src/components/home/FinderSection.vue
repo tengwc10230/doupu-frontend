@@ -8,7 +8,7 @@ import { useCatalog } from '@/composables/useCatalog'
 import { inStock } from '@/lib/beans'
 import { FLAVORS, ROASTS, toOptions } from '@/lib/labels'
 
-/** 檢索表：左邊選烘焙度，上面選風味。格裡放支數和兩支豆子，選豆就重印圖版。 */
+/** 檢索表：左邊選烘焙度，上面選風味。格裡放支數和兩支豆子，選豆就換成那一支的圖版。 */
 const { beans, status, error, load } = useCatalog()
 const roasts = toOptions(ROASTS)
 const flavors = toOptions(FLAVORS)
@@ -108,7 +108,7 @@ function choose(bean) {
           </tbody>
         </table>
         <p class="mt-4">
-          <template v-if="status === 'ready'">點豆名，圖版會重印成那一支。空著的格子目前沒有豆子。</template>
+          <template v-if="status === 'ready'">點豆名，看那一支的圖。空著的格子目前沒有豆子。</template>
           <template v-else-if="status === 'loading'">正在排版</template>
         </p>
       </div>

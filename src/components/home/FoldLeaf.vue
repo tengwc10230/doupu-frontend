@@ -49,8 +49,12 @@ usePlate(canvas, () => ({ type: 'bean', bean: plateFields(props.bean) }), {
 </script>
 
 <template>
-  <li class="leaf" :class="down ? 'down' : 'up'" :style="{ '--slope': SLOPE }">
-    <canvas ref="canvas" aria-hidden="true" />
+  <!-- 空的 touchstart：iPhone 要有它，按下的樣子（:active）才會出現 -->
+  <li class="leaf" :class="down ? 'down' : 'up'" :style="{ '--slope': SLOPE }" @touchstart.passive="() => {}">
+    <!-- 圖也能點；和下面的豆名是同一個連結，所以報讀和 Tab 都略過這個 -->
+    <RouterLink :to="`/beans/${bean.id}`" class="picture" tabindex="-1" aria-hidden="true" draggable="false">
+      <canvas ref="canvas" />
+    </RouterLink>
     <div class="caption">
       <h3 class="bean-name text-[1.375rem] leading-snug">
         <!-- 拖曳摺冊時，瀏覽器不要把連結當成可拖的東西 -->
@@ -83,9 +87,38 @@ usePlate(canvas, () => ({ type: 'bean', bean: plateFields(props.bean) }), {
     @apply relative w-(--leaf) flex-none snap-start text-left text-mo;
     direction: ltr; /* 外層由右往左排；Safari 的 li 會跟著靠右，所以上面要寫明靠左 */
     container-type: inline-size;
+    transition:
+      transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+      filter 0.35s;
+  }
+  /* 選到的那一摺被拿起來：浮起，影子落在旁邊的摺上 */
+  .leaf:has(:focus-visible),
+  .leaf:active {
+    @apply z-2;
+    transform: translateY(-14px);
+    filter: drop-shadow(0 16px 14px #04161fb0);
+  }
+  @media (hover: hover) {
+    .leaf:hover {
+      @apply z-2;
+      transform: translateY(-14px);
+      filter: drop-shadow(0 16px 14px #04161fb0);
+    }
+  }
+  .leaf:active {
+    transform: translateY(-6px);
+    transition-duration: 0.1s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .leaf {
+      transition: none;
+    }
+  }
+  .picture {
+    @apply relative z-1 block;
   }
   canvas {
-    @apply relative z-1 block w-full;
+    @apply block w-full;
     aspect-ratio: 34 / 47.5;
   }
   .caption {
@@ -101,9 +134,6 @@ usePlate(canvas, () => ({ type: 'bean', bean: plateFields(props.bean) }), {
   .up .caption {
     background-image: linear-gradient(90deg, #0b2a353c, #0b2a350c 60%);
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--d)), 0 100%);
-  }
-  .leaf:hover h3 a {
-    @apply underline decoration-2 underline-offset-4;
   }
   .leaf:has(:focus-visible) .caption {
     box-shadow: inset 0 0 0 4px var(--color-zhu);

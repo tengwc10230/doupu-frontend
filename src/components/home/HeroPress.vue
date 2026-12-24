@@ -3,11 +3,12 @@ import { onBeforeUnmount, onMounted, reactive, ref, useTemplateRef } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import { INKS } from '@/press/ink'
 import { order, pixelRatio } from '@/press/studio'
+import { claimFirst } from '@/press/once'
 import { Sheet } from '@/press/sheet'
 
 /** 開場：藤黃、朱砂、花青、松煙依序印上，可以抽掉任一塊色版，也可以重印 */
 const PAD = 8 // 圖版四周留給沒套準的墨
-const SPEED = 780
+const PRINT = { pass: 1500, gap: 900 } // 前一色走到六成，下一色進場，共 4.2 秒
 const frame = useTemplateRef('frame')
 const canvas = useTemplateRef('canvas')
 const inks = reactive(
@@ -36,12 +37,13 @@ function toggle(i) {
 function reprint() {
   inks.forEach((ink) => (ink.on = true))
   sheet.goal = [1, 1, 1, 1]
-  sheet.print(SPEED)
+  sheet.print(PRINT)
 }
 
 onMounted(async () => {
   sheet = new Sheet(canvas.value, PAD)
-  if (await engrave()) sheet.print(SPEED)
+  // 這次造訪只演一次，從別頁回來直接看成品
+  if (await engrave()) claimFirst('hero') ? sheet.print(PRINT) : sheet.settle()
   ready.value = true
   if (!alive) return
   observer = new ResizeObserver(() => {
@@ -73,7 +75,14 @@ onBeforeUnmount(() => {
     </div>
     <div class="strip">
       <p class="max-w-[25em] leading-relaxed">
-        一支豆子，一張圖版。先看烘到幾分、喝起來像什麼，再決定今天沖哪一支。
+        <!-- 只在詞組之間換行 -->
+        <span class="inline-block md:block">一支豆子，一張圖版。</span
+        ><span
+          v-for="part in ['先看烘到幾分、', '喝起來像什麼，', '再決定今天沖哪一支。']"
+          :key="part"
+          class="inline-block"
+          >{{ part }}</span
+        >
       </p>
       <AppButton to="/#find" class="max-md:w-full">依口味找豆子</AppButton>
       <div class="inks" role="group" aria-label="抽換色版">

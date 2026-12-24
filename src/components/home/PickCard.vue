@@ -5,14 +5,14 @@ import BeanText from '@/components/bean/BeanText.vue'
 import BuyButtons from '@/components/bean/BuyButtons.vue'
 import { FLAVORS, PROCESSES, beanTitle } from '@/lib/labels'
 
-/** 選中的那一支：換豆子時圖版重印 */
+/** 選中的那一支：換豆子時圖版淡化成新的那張 */
 defineProps({ bean: { type: Object, required: true }, ratio: { type: String, default: '34 / 36' } })
 defineEmits(['added'])
 </script>
 
 <template>
   <article class="bg-paper p-3.5 pb-5">
-    <BeanPlate :bean="bean" :ratio="ratio" print />
+    <BeanPlate :bean="bean" :ratio="ratio" />
     <div class="px-1.5 pt-3.5">
       <h3 class="bean-name text-[clamp(1.375rem,1.9vw,1.6875rem)] leading-snug">
         <BeanText :text="beanTitle(bean)" />

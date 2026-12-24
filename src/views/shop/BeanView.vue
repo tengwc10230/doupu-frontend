@@ -35,7 +35,7 @@ const near = computed(() => (bean.value ? similar(beans.value, bean.value) : [])
     <div
       class="grid grid-cols-[minmax(0,1fr)] items-start gap-x-[clamp(28px,5vw,88px)] gap-y-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
     >
-      <!-- 換豆子時整張重來，才會重新套印 -->
+      <!-- 換豆子時整張重來，第一次看到的豆子才會印一趟 -->
       <BeanPlate :key="bean.id" :bean="bean" ratio="var(--plate)" print class="plate" />
 
       <div class="md:pt-2">
@@ -86,11 +86,7 @@ const near = computed(() => (bean.value ? similar(beans.value, bean.value) : [])
           </div>
           <div>
             <dt>風味</dt>
-            <dd>
-              <RouterLink :to="{ path: '/beans', query: { flavor: bean.flavor } }" class="link">{{
-                FLAVORS[bean.flavor].label
-              }}</RouterLink>
-            </dd>
+            <dd>{{ FLAVORS[bean.flavor].label }}</dd>
           </div>
           <div>
             <dt>研磨</dt>
@@ -103,9 +99,12 @@ const near = computed(() => (bean.value ? similar(beans.value, bean.value) : [])
     <PlateReading :bean="bean" class="mt-16 md:mt-28" />
 
     <section v-if="near.length" class="mt-16 md:mt-28" aria-labelledby="near-title">
-      <h2 id="near-title" class="mb-5 text-[clamp(1.625rem,3vw,2.5rem)] leading-tight md:mb-7">
-        口味相近的豆子
-      </h2>
+      <div class="mb-5 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 md:mb-7">
+        <h2 id="near-title" class="text-[clamp(1.625rem,3vw,2.5rem)] leading-tight">口味相近的豆子</h2>
+        <RouterLink :to="{ path: '/beans', query: { flavor: bean.flavor } }" class="link"
+          >看全部{{ FLAVORS[bean.flavor].label }}的豆子</RouterLink
+        >
+      </div>
       <BeanGrid :beans="near" class="near" />
     </section>
   </article>

@@ -37,7 +37,7 @@ const auth = useAuthStore()
         <ul class="flex flex-wrap gap-x-6 md:flex-col">
           <li><RouterLink to="/beans">全部豆子</RouterLink></li>
           <li><RouterLink to="/#new">最新上架</RouterLink></li>
-          <li><RouterLink to="/#legend">凡例</RouterLink></li>
+          <li><RouterLink to="/#legend">怎麼看圖</RouterLink></li>
           <li><RouterLink to="/cart">購物車</RouterLink></li>
           <li><RouterLink to="/orders">我的訂單</RouterLink></li>
           <li v-if="!auth.isLoggedIn"><RouterLink to="/register">註冊</RouterLink></li>
