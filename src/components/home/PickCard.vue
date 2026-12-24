@@ -18,7 +18,7 @@ defineEmits(['added'])
         <BeanText :text="beanTitle(bean)" />
       </h3>
       <p class="mb-3">
-        喝起來有<BeanNotes :notes="bean.notes" />。{{ FLAVORS[bean.flavor].label }}，{{
+        喝起來有<BeanNotes :notes="bean.notes" end="。" />{{ FLAVORS[bean.flavor].label }}，{{
           PROCESSES[bean.process].label
         }}。
         <RouterLink :to="`/beans/${bean.id}`" class="link whitespace-nowrap">看介紹</RouterLink>

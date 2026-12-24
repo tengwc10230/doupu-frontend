@@ -46,7 +46,7 @@ npm run fonts          # 改了文案或展示商品後，重新產生字型檔�
 
 - 只跑一部分：`npx playwright test journey --project=iphone`。
 - 換網址：設定 `E2E_URL` 和 `E2E_API`。
-- 會留下 `e2e-` 開頭的會員和訂單，要清掉就用後端的 `demo:reset`。註冊每個 IP 每小時限 30 次，全部跑一次約用掉 7 到 13 次。
+- 會留下 `e2e-` 開頭的會員和訂單，要清掉就用後端的 `demo:reset`。註冊每個 IP 每小時限 30 次，全部跑一次約用掉 6 到 10 次。
 
 ## 目錄
 

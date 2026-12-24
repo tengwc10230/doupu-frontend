@@ -123,9 +123,16 @@ onBeforeUnmount(() => observer?.disconnect())
   }
   .fold {
     @apply flex cursor-grab snap-x snap-proximity overflow-x-auto overscroll-x-contain px-gutter pt-10 pb-4 max-md:snap-mandatory;
+    /* 手機上旁邊那摺只露出紙邊，不會露出切到一半的字；橫拿或小平板就並排，不然一摺會比畫面還高 */
+    --leaf: calc(100vw - 2 * var(--spacing-gutter) - 6px);
     direction: rtl;
     scroll-padding: var(--spacing-gutter);
     scrollbar-width: none;
+  }
+  @media (width >= 480px) {
+    .fold {
+      --leaf: clamp(286px, 25.5vw, 372px);
+    }
   }
   .fold:focus-visible {
     outline-offset: -6px;
@@ -137,7 +144,8 @@ onBeforeUnmount(() => observer?.disconnect())
     cursor: grabbing;
   }
   .blank {
-    @apply h-[600px] w-[calc(100vw-2*var(--spacing-gutter)-6px)] flex-none border-r border-paper/30 bg-paper/10 sm:w-[clamp(286px,25.5vw,372px)];
+    /* 和印好的一摺同高：圖版比例加上說明文字，資料到了才不會把下面推開 */
+    @apply h-[calc(var(--leaf)*1.397+194px)] w-(--leaf) flex-none border-r border-paper/30 bg-paper/10;
   }
 }
 </style>

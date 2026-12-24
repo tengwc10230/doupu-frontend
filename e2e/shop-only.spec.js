@@ -89,14 +89,13 @@ test('結帳途中回應遺失：後端已建單，重送不會變兩張', async
 
 test('登入憑證失效：請客人重新登入，登入後回到原本那頁', async ({ page, allow }) => {
   allow.push(/401/)
-  const member = await newMember()
   await page.goto('/')
   await page.evaluate(() => localStorage.setItem('doupu.token', 'not-a-real-token'))
   await page.goto('/orders')
   await expect(page).toHaveURL(/\/login/)
   await expect(page.getByRole('main')).toContainText('過期')
-  await page.getByLabel('電子郵件').fill(member.email)
-  await page.getByLabel('密碼', { exact: true }).fill('e2e-only-2026')
+  await page.getByLabel('電子郵件').fill('member@doupu.example')
+  await page.getByLabel('密碼', { exact: true }).fill('doupu-member-2026')
   await page.getByRole('button', { name: '登入', exact: true }).click()
   await expect(page).toHaveURL(/\/orders$/)
 })
@@ -163,16 +162,38 @@ test('管理員：新增、改價、下架、重新上架、刪除，前台都�
   }
 })
 
-test('買的當下漲價：不會用舊價格成立訂單', async ({ page, member }) => {
-  await member.call('POST', '/cart/items', { body: { variantId: 33, quantity: 1 } })
-  const { body: cart } = await member.call('GET', '/cart')
-  const r = await member.call('POST', '/orders', {
-    headers: { 'Idempotency-Key': crypto.randomUUID() },
-    body: { recipient: RECIPIENT, expectedTotal: cart.total - 1 },
-  })
-  expect(r.status).toBe(409)
-  await page.goto('/cart')
-  await expect(page.getByRole('heading', { name: '一共 1 包' })).toBeVisible()
+test('買的當下漲價：先告訴客人新價格，再按一次才照新價格成立', async ({ page, member, admin, allow }) => {
+  allow.push(/409/)
+  const bean = {
+    country: '測試國', name: `漲價豆 ${Date.now().toString(36)}`, roast: 'light', flavor: 'floral_fruity', process: 'washed',
+    notes: ['茉莉'], description: '自動測試用，測完會刪掉。', active: true,
+    variants: [{ weight: 'half_pound', price: 300, stock: 5 }, { weight: 'one_pound', price: 550, stock: 5 }],
+  } // prettier-ignore
+  const created = await admin.call('POST', '/admin/products', { body: bean })
+  expect(created.status, JSON.stringify(created.body)).toBe(201)
+  const { id, variants } = created.body
+  try {
+    await member.call('POST', '/cart/items', { body: { variantId: variants[0].id, quantity: 1 } })
+    await page.goto('/checkout')
+    await fillRecipient(page)
+    await expect(page.getByRole('main')).toContainText('300 元')
+    const raised = await admin.call('PUT', `/admin/products/${id}`, {
+      body: {
+        ...bean,
+        variants: bean.variants.map((v, i) => ({ ...v, price: i ? 550 : 333, previousStock: 5 })),
+      },
+    })
+    expect(raised.status, JSON.stringify(raised.body)).toBe(200)
+    const send = page.getByRole('button', { name: '送出訂單，去付款' })
+    await send.click()
+    await expect(page.getByRole('main').getByRole('alert')).toContainText('333')
+    expect(await member.newOrders()).toBe(0)
+    await send.click()
+    await page.waitForURL(/ecpay/, { timeout: 30_000 })
+    expect((await member.call('GET', '/orders')).body.items[0].total).toBe(333)
+  } finally {
+    await admin.call('DELETE', `/admin/products/${id}`)
+  }
 })
 
 test('慢速手機網路：10 秒內看得到並能按購買', async ({ page, context }) => {

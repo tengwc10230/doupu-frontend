@@ -38,16 +38,17 @@ export const test = base.extend({
   /** 測試中允許出現的錯誤，寫成正規式；其他的 console 錯誤、例外、5xx 都算失敗 */
   allow: [async ({}, use) => use([]), { box: true }],
   problems: [
-    async ({ page, allow }, use) => {
+    async ({ context, allow }, use) => {
       const seen = []
       const note = (text) => allow.some((re) => re.test(text)) || seen.push(text)
-      const ours = () => !/ecpay/.test(page.url())
-      page.on('pageerror', (e) => ours() && note(`例外 ${e.message}`))
-      page.on(
+      const ours = (page) => !/ecpay/.test(page?.url() ?? '')
+      // 掛在 context 上，測試中另開的分頁也算
+      context.on('weberror', (e) => ours(e.page()) && note(`例外 ${e.error().message}`))
+      context.on(
         'console',
-        (m) => m.type() === 'error' && ours() && note(`console ${m.text()} ${m.location().url}`),
+        (m) => m.type() === 'error' && ours(m.page()) && note(`console ${m.text()} ${m.location().url}`),
       )
-      page.on(
+      context.on(
         'response',
         (r) => r.status() >= 500 && !/ecpay\.com/.test(r.url()) && note(`HTTP ${r.status()} ${r.url()}`),
       )

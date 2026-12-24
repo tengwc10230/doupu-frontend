@@ -64,7 +64,7 @@ test('查無結果、讀取中、讀取失敗都有說明，失敗後能重試',
 
 test('每一頁在各種寬度都不會左右溢出', async ({ page, member, isMobile }) => {
   await member.call('POST', '/cart/items', { body: { variantId: 33, quantity: 2 } })
-  const widths = isMobile ? [null] : [320, 768, 1024, 1920]
+  const widths = isMobile ? [null] : [320, 390, 480, 568, 639, 768, 1024, 1920]
   for (const path of [
     '/',
     '/beans',
@@ -122,17 +122,85 @@ test('字型一次換好：主要頁面只下載兩個字型檔', async ({ page 
       const files = performance.getEntriesByType('resource').filter((r) => /woff2/.test(r.name))
       return [...new Set(files.map((r) => r.name.split('/').pop()))]
     })
-    expect(fonts.length, `${path} ${fonts.join(' ')}`).toBeLessThanOrEqual(2)
+    expect(fonts.map((name) => name.split('-')[0]).sort(), path).toEqual(['display', 'text'])
   }
 })
 
 // 頁面還在下載就離開，瀏覽器會取消下載；曾經因此自動重整，把人拉回上一頁
 test('還沒載完就換到別頁，不會被拉回來', async ({ page, allow }) => {
-  allow.push(/preload CSS|importing a module|dynamically imported module|module script/i)
-  for (let i = 0; i < 6; i++) {
-    await page.goto('/login')
+  allow.push(/preload CSS|importing a module|dynamically imported module|module script|downloadable font/i)
+  // 登入頁的程式慢慢來，保證離開時還沒下載完
+  await page.route(/LoginView.*js/, async (route) => {
+    await new Promise((r) => setTimeout(r, 1500))
+    await route.continue().catch(() => {})
+  })
+  for (let i = 0; i < 4; i++) {
+    const started = page.waitForRequest(/LoginView.*js/)
+    await page.goto('/login', { waitUntil: 'commit' })
+    await started
     await page.goto('/register')
     await page.waitForTimeout(500)
     expect(new URL(page.url()).pathname).toBe('/register')
   }
+})
+
+test('直接打開網址但程式下載失敗：說明一直留著，按再試一次就打開', async ({ page, allow }) => {
+  allow.push(/./)
+  await page.route(/BeansView.*js/, (route) => route.abort())
+  await page.goto('/beans')
+  await expect(page.getByRole('heading', { name: '這一頁沒有打開' })).toBeVisible()
+  await page.waitForTimeout(9000) // 右下的提示 8 秒會消失，這個不行
+  await expect(page.getByRole('heading', { name: '這一頁沒有打開' })).toBeVisible()
+  await page.unroute(/BeansView.*js/)
+  await page.getByRole('button', { name: '再試一次' }).click()
+  await expect(names(page).first()).toBeVisible()
+})
+
+test('橫拿手機和小平板：摺冊的一摺不會比畫面大很多，也不會載入後把下面推開', async ({ page, isMobile }) => {
+  test.skip(isMobile, '自己設定寬度')
+  for (const width of [390, 480, 568, 639, 800]) {
+    await page.setViewportSize({ width, height: 900 })
+    let release
+    const hold = new Promise((r) => (release = r))
+    await page.route(/api\/products/, async (route) => (await hold, route.continue()))
+    await page.goto('/')
+    const fold = page.locator('#new ul')
+    const height = () => fold.evaluate((el) => el.offsetHeight)
+    await expect(page.locator('#new li[aria-hidden]').first()).toBeAttached()
+    const before = await height()
+    release()
+    await expect(page.locator('#new li:not([aria-hidden])').first()).toBeAttached()
+    await page.evaluate(() => document.fonts.ready)
+    const after = await height()
+    expect(after, `寬 ${width}`).toBeLessThan(800)
+    expect(Math.abs(after - before), `寬 ${width} 載入前後高度差`).toBeLessThan(40)
+    await page.unroute(/api\/products/)
+  }
+})
+
+test('標點不會掉到行首', async ({ page, isMobile }) => {
+  test.skip(isMobile, '自己設定寬度')
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/')
+  await page.locator('#finder, section').getByText('粉紅波旁').first().click()
+  const bad = await page.locator('article p').evaluateAll((all) => {
+    const found = []
+    for (const p of all) {
+      const walk = document.createTreeWalker(p, NodeFilter.SHOW_TEXT)
+      let last
+      while (walk.nextNode())
+        for (let i = 0; i < walk.currentNode.length; i++) {
+          const range = document.createRange()
+          range.setStart(walk.currentNode, i)
+          range.setEnd(walk.currentNode, i + 1)
+          const box = range.getBoundingClientRect()
+          if (!box.width) continue
+          const char = range.toString()
+          if (last && box.top > last + 8 && /[。，、]/.test(char)) found.push(p.innerText)
+          last = box.top
+        }
+    }
+    return found
+  })
+  expect(bad).toEqual([])
 })

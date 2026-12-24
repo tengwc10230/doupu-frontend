@@ -51,6 +51,7 @@ test('同一張訂單在兩個分頁都付了：只算一次，另一筆標為�
   expect(detail.refundDue).toBe(order.total)
   expect(detail.status).toBe('paid')
 
+  await page.close() // 分頁共用登入，換成管理員後，會員的訂單頁會跟著換人而讀不到
   await signIn(other, admin.token)
   await other.goto(`/admin/orders/${order.id}`)
   await expect(other.getByRole('heading', { name: /需退款/ })).toBeVisible()

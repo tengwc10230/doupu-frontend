@@ -13,7 +13,7 @@ import.meta.glob('/src/views/{account,admin,shop}/*.vue', { eager: true })
 let app
 
 /** 在 jsdom 裡打開整個網站的某一頁，畫面和真的一樣，只有後端是假的 */
-export async function visit(path, { token } = {}) {
+export async function visit(path, { token, prepare } = {}) {
   app?.unmount()
   // jsdom 沒有的瀏覽器功能；圖版不在這裡驗，永遠當作還沒捲到
   const Observer = class {
@@ -46,7 +46,10 @@ export async function visit(path, { token } = {}) {
   app = createApp(App).use(pinia).use(router)
   useCartStore()
   useAuthStore().restore()
-  await router.push(path)
+  prepare?.(router)
+  await router.push(path).catch((e) => {
+    if (!prepare) throw e
+  })
   app.mount('#app')
   await settle()
   return router

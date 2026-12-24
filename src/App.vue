@@ -11,6 +11,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
+import { FAILED, failedPage, openAgain } from '@/router/recover'
 
 const route = useRoute()
 const router = useRouter()
@@ -52,6 +53,13 @@ watch(
     <SiteHeader />
     <!-- 至少一個畫面高：頁面還在載入時，頁尾不會先露出來又被推走 -->
     <main id="main" ref="main" tabindex="-1" class="min-h-[calc(100svh-60px)] flex-1 outline-none">
+      <ErrorState
+        v-if="failedPage"
+        heading="h1"
+        title="這一頁沒有打開"
+        :message="FAILED"
+        @retry="openAgain(router, failedPage)"
+      />
       <AdminNav v-if="route.meta.admin && gate === 'open'" />
       <!-- 換人登入時整頁重建，不留前一人的資料 -->
       <RouterView v-if="gate === 'open'" :key="route.meta.member ? auth.user?.id : 'public'" />

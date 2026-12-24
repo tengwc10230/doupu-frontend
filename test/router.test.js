@@ -38,6 +38,19 @@ it('頁面程式下載失敗：說明並給重新載入的按鈕，不自己重�
   expect(reload).toHaveBeenCalledWith('/broken')
 })
 
+it('直接打開網址就下載失敗：整塊說明一直留著，不會剩下空白頁', async () => {
+  await visit('/broken', {
+    prepare: (router) =>
+      router.addRoute({
+        path: '/broken',
+        component: () => Promise.reject(new TypeError('Importing a module script failed.')),
+      }),
+  })
+  expect(document.querySelector('#main [role=alert]').textContent).toContain('這一頁沒有載入成功')
+  button('再試一次').click()
+  expect(reload).toHaveBeenCalledWith('/broken')
+})
+
 it('斷線時按下去不重新載入，免得變成瀏覽器的錯誤頁', async () => {
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
   await broken()

@@ -24,6 +24,10 @@ const texts = await Promise.all(
 )
 texts.push(await (await get(`${API}/products?pageSize=48`)).text())
 texts.push(await (await get(new URL('/docs/openapi.json', API))).text()) // 錯誤訊息多半寫在合約裡
+// 訂單頁都有收件地址
+texts.push(
+  '臺台北新桃園中南高雄基隆竹嘉義苗栗彰化投雲林屏東宜蘭花蓮澎湖金門連江縣市區鄉鎮村里鄰路街大道段巷弄號樓之室一二三四五六七八九十',
+)
 const ascii = String.fromCharCode(...Array.from({ length: 95 }, (_, i) => i + 32))
 const chars = [...new Set(ascii + texts.join(''))].filter((c) => c >= ' ').join('')
 

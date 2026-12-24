@@ -49,7 +49,8 @@ export function useSession() {
     const saved = pending.take()
     if (saved) await addNow(saved)
     const home = auth.isAdmin ? '/admin/products' : '/'
-    await router.replace(safePath(route.query.redirect) ?? safePath(saved?.returnTo) ?? home)
+    // 已經登入了；下一頁下載失敗由 router/recover 說明，不能讓表單以為登入失敗
+    await router.replace(safePath(route.query.redirect) ?? safePath(saved?.returnTo) ?? home).catch(() => {})
   }
 
   /** 失敗時丟 ApiError，頁面自己顯示 message 和 fields */
@@ -65,7 +66,7 @@ export function useSession() {
   async function logout() {
     pending.forget()
     auth.logout()
-    await router.push('/')
+    await router.push('/').catch(() => {})
     toast.show('已登出。')
   }
 
