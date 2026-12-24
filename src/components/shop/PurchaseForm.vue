@@ -93,8 +93,8 @@ onBeforeUnmount(() => {
     <ChoiceGroup v-model="weight" legend="重量" hide-legend :options="options">
       <template #option="{ option }">
         <span class="py-1">
-          <span class="font-display text-[20px] font-black">{{ option.label }}</span>
-          <span class="ml-2 text-[16px]">{{ option.grams }}</span>
+          <span class="font-display text-[1.25rem] font-black">{{ option.label }}</span>
+          <span class="ml-2 text-[1rem]">{{ option.grams }}</span>
         </span>
         <span class="pb-1" :class="{ 'line-through': option.disabled }">{{ price(option.price) }}</span>
         <span v-if="option.disabled" class="pb-1">售完</span>
@@ -121,10 +121,11 @@ onBeforeUnmount(() => {
       <span v-if="soldOut" class="text-zhu-deep">這個重量剛賣完，可以改選另一種。</span>
       <span v-else-if="variant.stock <= FEW" class="text-zhu-deep">只剩 {{ variant.stock }} 包。</span>
       <template v-else-if="quantity >= MOST">一次最多買 {{ MOST }} 包。</template>
+      賣的是整顆咖啡豆，沒有磨粉。
     </p>
   </form>
   <div v-else ref="spot" class="border-y-4 border-zhu py-5">
-    <p class="font-display text-[24px] leading-snug font-black text-zhu-deep">這支豆子賣完了</p>
+    <p class="font-display text-[1.5rem] leading-snug font-black text-zhu-deep">這支豆子賣完了</p>
     <p>
       原價<template v-for="(o, i) in options" :key="o.value"
         >{{ i ? '，' : '' }}{{ o.label }} {{ price(o.price) }}</template
@@ -135,14 +136,16 @@ onBeforeUnmount(() => {
   <div ref="bar" data-bar :data-buy="barShown || null" class="bar" :class="{ shown: barShown }">
     <p class="min-w-0 flex-1 leading-tight">
       <template v-if="variant">
-        <span class="block text-[16px]"
+        <span class="block text-[1rem]"
           >{{ WEIGHTS[weight].label }}<template v-if="quantity > 1">，{{ quantity }} 包</template></span
         >
-        <b class="text-[21px] whitespace-nowrap tabular-nums">{{ price(variant.price * quantity) }}</b>
+        <b class="text-[1.3125rem] whitespace-nowrap tabular-nums">{{ price(variant.price * quantity) }}</b>
       </template>
       <template v-else>
-        <span class="block text-[16px]">{{ options[0].label }}</span>
-        <b class="text-[21px] whitespace-nowrap text-mo-soft tabular-nums">{{ price(options[0].price) }}</b>
+        <span class="block text-[1rem]">{{ options[0].label }}</span>
+        <b class="text-[1.3125rem] whitespace-nowrap text-mo-soft tabular-nums">{{
+          price(options[0].price)
+        }}</b>
       </template>
     </p>
     <AppButton

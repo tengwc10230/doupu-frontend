@@ -51,7 +51,9 @@ load()
           <dt>已付金額</dt>
           <dd class="font-display font-black">{{ price(order.total) }}</dd>
           <dt>寄給</dt>
-          <dd class="[overflow-wrap:anywhere]">{{ order.recipient.name }}，{{ address(order.recipient.address) }}</dd>
+          <dd class="[overflow-wrap:anywhere]">
+            {{ order.recipient.name }}，{{ address(order.recipient.address) }}
+          </dd>
         </dl>
         <div class="mt-7 flex flex-wrap items-center gap-5">
           <AppButton :to="`/orders/${order.id}`">看訂單明細</AppButton>
@@ -68,7 +70,7 @@ load()
         這一頁開著，會自動再查幾次。
       </p>
     </OrderNotice>
-    <h2 class="mt-12 border-b-4 border-mo pb-2 text-[24px]">訂單 {{ order.number }}</h2>
+    <h2 class="mt-12 border-b-4 border-mo pb-2 text-[1.5rem]">訂單 {{ order.number }}</h2>
     <OrderSheet :order="order" :check="check" />
   </div>
 </template>

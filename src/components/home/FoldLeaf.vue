@@ -52,7 +52,7 @@ usePlate(canvas, () => ({ type: 'bean', bean: plateFields(props.bean) }), {
   <li class="leaf" :class="down ? 'down' : 'up'" :style="{ '--slope': SLOPE }">
     <canvas ref="canvas" aria-hidden="true" />
     <div class="caption">
-      <h3 class="bean-name text-[22px] leading-snug">
+      <h3 class="bean-name text-[1.375rem] leading-snug">
         <!-- 拖曳摺冊時，瀏覽器不要把連結當成可拖的東西 -->
         <RouterLink
           :to="`/beans/${bean.id}`"
@@ -60,7 +60,7 @@ usePlate(canvas, () => ({ type: 'bean', bean: plateFields(props.bean) }), {
           class="after:absolute after:inset-0"
           :aria-label="beanTitle(bean)"
         >
-          <span class="block font-text text-[17px] font-normal">{{ bean.country }}</span>{{ bean.name }}
+          <span class="block font-text text-[1.0625rem] font-normal">{{ bean.country }}</span>{{ bean.name }}
         </RouterLink>
       </h3>
       <p class="mt-1.5 flex items-center gap-2">
@@ -70,7 +70,7 @@ usePlate(canvas, () => ({ type: 'bean', bean: plateFields(props.bean) }), {
       </p>
       <p><BeanNotes :notes="bean.notes" /></p>
       <p>
-        <b class="text-[19px]">{{ price(bean.minPrice) }}</b> 起
+        <b class="text-[1.1875rem]">{{ price(bean.minPrice) }}</b> 起
       </p>
     </div>
   </li>

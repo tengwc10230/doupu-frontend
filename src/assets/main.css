@@ -52,14 +52,15 @@
   body {
     background: var(--color-paper);
     color: var(--color-mo);
-    font: 400 17px/1.7 var(--font-text);
+    /* 字級一律用 rem，客人把瀏覽器字型調大時才會跟著變大 */
+    font: 400 1.0625rem/1.7 var(--font-text);
     /* 內文字型只有一個字重，不讓瀏覽器假造粗體 */
     font-synthesis: none;
     overflow-x: clip;
   }
   @media (width >= 48rem) {
     body {
-      font-size: 18px;
+      font-size: 1.125rem;
     }
   }
   h1,
@@ -139,7 +140,7 @@
 }
 /* 首頁和重要時刻用的大標 */
 @utility headline {
-  font: 900 clamp(36px, 5.4vw, 76px) / 1.14 var(--font-display);
+  font: 900 clamp(2.25rem, 5.4vw, 4.75rem) / 1.14 var(--font-display);
 }
 /* 豆名：只在空格處換行，不把「聖塔安娜」拆成兩半；太長才硬拆 */
 @utility bean-name {

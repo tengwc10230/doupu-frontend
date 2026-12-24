@@ -133,6 +133,20 @@ describe('新增商品', () => {
     expect(router.currentRoute.value.path).toBe('/admin/products')
   })
 
+  it('1 磅沒有比半磅貴：先問，回去改就不送出', async () => {
+    server.routes['POST /admin/products'] = () => json(201, product())
+    await open('/admin/products/new')
+    await fill({ ...words, ...numbers, '1 磅價格': '80' })
+    await submit()
+    const dialog = () => document.querySelector('dialog')
+    expect(dialog().textContent).toContain('半磅 420 元，1 磅 80 元')
+    await press('回去改', dialog())
+    expect(server.count('POST /admin/products')).toBe(0)
+    await submit()
+    await press('沒錯，照存', dialog())
+    expect(server.count('POST /admin/products')).toBe(1)
+  })
+
   it('後端指出的欄位標在對的格子', async () => {
     server.routes['POST /admin/products'] = () =>
       fail(400, 'VALIDATION_ERROR', {

@@ -104,7 +104,7 @@ defineProps({
       content: none;
     }
     .dense :is(th, td) {
-      @apply border-b border-mo/35 px-1.5 py-2 text-left align-middle text-[16px] leading-snug first:pl-0 last:pr-0;
+      @apply border-b border-mo/35 px-1.5 py-2 text-left align-middle text-[1rem] leading-snug first:pl-0 last:pr-0;
     }
     .dense th {
       @apply border-mo font-display font-black whitespace-nowrap;

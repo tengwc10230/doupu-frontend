@@ -99,7 +99,7 @@ const notes = computed(() => splitNotes(props.values.notes).join('、'))
       @apply px-5;
     }
     .title {
-      @apply text-[26px] whitespace-normal [overflow-wrap:anywhere];
+      @apply text-[1.625rem] whitespace-normal [overflow-wrap:anywhere];
     }
   }
 }

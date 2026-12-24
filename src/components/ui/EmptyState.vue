@@ -17,7 +17,7 @@ defineProps({
   <section class="page">
     <div class="grid border-b-4 border-mo md:grid-cols-2">
       <div class="py-10 md:self-center md:py-16 md:pr-12">
-        <component :is="heading" class="text-[clamp(28px,3.4vw,46px)] leading-snug text-balance">{{
+        <component :is="heading" class="text-[clamp(1.75rem,3.4vw,2.875rem)] leading-snug text-balance">{{
           title
         }}</component>
         <p v-if="message" class="mt-3 max-w-[28em]">{{ message }}</p>

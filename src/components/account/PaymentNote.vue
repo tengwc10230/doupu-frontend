@@ -1,5 +1,5 @@
 <template>
-  <details class="border border-mo bg-white">
+  <details open class="border border-mo bg-white">
     <summary class="min-h-11 content-center px-4 py-2">測試付款，請勿填真的卡號</summary>
     <div class="border-t border-mo px-4 py-3 leading-snug">
       <p>按下後會到綠界的測試付款頁，不會真的扣款。請填：</p>

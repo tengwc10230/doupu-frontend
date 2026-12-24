@@ -31,7 +31,7 @@ function answer(value) {
       class="border-t-8 p-6"
       :class="pendingConfirm.danger ? 'border-zhu' : 'border-huang'"
     >
-      <h2 id="confirm-title" class="text-[24px] leading-snug">{{ pendingConfirm.title }}</h2>
+      <h2 id="confirm-title" class="text-[1.5rem] leading-snug">{{ pendingConfirm.title }}</h2>
       <p v-if="pendingConfirm.message" class="mt-2">{{ pendingConfirm.message }}</p>
       <div class="mt-6 flex flex-wrap justify-end gap-3">
         <AppButton variant="line" autofocus @click="answer(false)">{{

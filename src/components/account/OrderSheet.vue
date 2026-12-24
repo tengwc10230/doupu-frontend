@@ -57,7 +57,7 @@ const facts = computed(() => {
     <template #stub>
       <div class="flex items-start justify-between gap-4">
         <p class="pt-1">
-          共 {{ bagCount(order) }} 包<b class="block text-[34px] leading-tight tabular-nums">{{
+          共 {{ bagCount(order) }} 包<b class="block text-[2.125rem] leading-tight tabular-nums">{{
             price(order.total)
           }}</b>
         </p>

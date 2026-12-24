@@ -11,6 +11,7 @@ import { useConfirm } from '@/composables/useConfirm'
 import { useForm } from '@/composables/useForm'
 import { useToastStore } from '@/stores/toast'
 import { api } from '@/lib/api'
+import { price } from '@/lib/format'
 import { FLAVORS, PROCESSES, ROASTS, WEIGHTS, beanTitle, toOptions } from '@/lib/labels'
 import {
   MAX_STOCK,
@@ -40,6 +41,17 @@ const { values, errors, message, saving, form, submit } = useForm(JSON.parse(sav
   check: checkProduct,
   send: async (v) => {
     const input = toInput(v, stocks)
+    const [half, one] = input.variants.map((x) => x.price)
+    if (
+      one <= half &&
+      !(await confirm({
+        title: '1 磅沒有比半磅貴，價格對嗎？',
+        message: `半磅 ${price(half)}，1 磅 ${price(one)}。`,
+        confirmLabel: '沒錯，照存',
+        cancelLabel: '回去改',
+      }))
+    )
+      return
     const product = id
       ? await api.put(`/admin/products/${id}`, input)
       : await api.post('/admin/products', input)
@@ -161,7 +173,9 @@ const submitLabel = computed(() =>
           label="風味描述"
           placeholder="茉莉、檸檬皮、白桃"
           :hint="
-            parsed.length ? `目前 ${parsed.length} 個，最多 5 個` : '用頓號隔開，1 到 5 個，一個最多 12 個字'
+            parsed.length
+              ? `目前 ${parsed.length} 個（${parsed.join('｜')}），最多 5 個，用頓號隔開`
+              : '用頓號隔開，1 到 5 個，一個最多 12 個字'
           "
           :error="errors.notes"
         />

@@ -37,10 +37,14 @@ function toggle(row, value) {
           @change="toggle(row, o.value)"
         />
         <span class="flex items-center gap-3 max-md:flex-col max-md:gap-1.5">
-          <b class="text-[17px] whitespace-nowrap md:text-[21px]">{{ o.label }}</b>
+          <b class="text-[1.0625rem] whitespace-nowrap md:text-[1.3125rem]">{{ o.label }}</b>
           <RoastMark v-if="row.key === 'roast'" :roast="o.value" />
         </span>
-        <span class="text-[16px] leading-snug max-md:hidden"><span v-for="part in o.say.split(/(?<=[，、])|(?=或)/)" :key="part" class="inline-block">{{ part }}</span></span>
+        <span class="text-[1rem] leading-snug max-md:hidden"
+          ><span v-for="part in o.say.split(/(?<=[，、])|(?=或)/)" :key="part" class="inline-block">{{
+            part
+          }}</span></span
+        >
       </label>
     </fieldset>
   </div>
@@ -59,7 +63,7 @@ function toggle(row, value) {
     @apply border-t border-mo;
   }
   .head {
-    @apply flex items-center text-[15px] whitespace-nowrap md:text-[18px];
+    @apply flex items-center text-[0.9375rem] whitespace-nowrap md:text-[1.125rem];
   }
   .cell {
     @apply relative flex min-h-14 flex-col justify-center gap-1 border-l border-mo px-1 py-2 transition-colors duration-150 max-md:items-center md:min-h-[5.5rem] md:px-5;

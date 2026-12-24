@@ -10,7 +10,7 @@ const auth = useAuthStore()
       class="page grid grid-cols-[auto_1fr] gap-x-5 gap-y-8 pt-12 pb-10 md:grid-cols-[auto_1fr_auto] md:gap-x-[8vw] md:pt-[6vw]"
     >
       <p
-        class="font-display text-[76px] leading-none font-black [writing-mode:vertical-rl] md:text-[clamp(84px,11vw,168px)]"
+        class="font-display text-[4.75rem] leading-none font-black [writing-mode:vertical-rl] md:text-[clamp(5.25rem,11vw,10.5rem)]"
         aria-hidden="true"
       >
         豆譜

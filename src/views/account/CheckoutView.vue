@@ -183,7 +183,7 @@ function useLast() {
       <TearSheet stub-label="訂單內容">
         <div class="max-w-[42rem] py-7">
           <div class="mb-5 flex min-h-11 flex-wrap items-center justify-between gap-x-6">
-            <h2 class="text-[26px] leading-tight">寄到哪裡</h2>
+            <h2 class="text-[1.625rem] leading-tight">寄到哪裡</h2>
             <button v-if="offerLast" type="button" class="link min-h-11" @click="useLast">
               填入上次的收件資料
             </button>
@@ -194,7 +194,7 @@ function useLast() {
           <RecipientForm :values="values" :errors="errors" />
         </div>
         <template #stub>
-          <h2 class="text-[26px] leading-tight">一共 {{ bag.count }} 包</h2>
+          <h2 class="text-[1.625rem] leading-tight">一共 {{ bag.count }} 包</h2>
           <ul class="mt-4 border-y border-mo">
             <li v-for="item in bag.items" :key="item.id" class="flex items-center gap-3 py-2 leading-snug">
               <BeanThumb :bean="item.product" :size="48" />
@@ -209,7 +209,7 @@ function useLast() {
             </li>
           </ul>
           <p class="flex items-baseline justify-between gap-4 pt-3">
-            總計，含運費<b class="text-[34px] leading-tight tabular-nums">{{ price(bag.total) }}</b>
+            總計，含運費<b class="text-[2.125rem] leading-tight tabular-nums">{{ price(bag.total) }}</b>
           </p>
           <InlineAlert v-if="already" class="mt-4">
             上一張訂單先前就送出了，收件資料不會再改，現在的狀況請看「我的訂單」。購物車裡的還要買的話，可以再送出一張新的。

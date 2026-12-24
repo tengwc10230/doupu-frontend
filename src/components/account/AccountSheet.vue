@@ -16,7 +16,7 @@ const pending = usePendingStore()
     <div class="grid gap-x-[7vw] gap-y-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <div class="md:order-last">
         <header class="border-b-4 border-mo pb-4">
-          <h1 class="text-[clamp(34px,4.4vw,60px)] leading-tight">{{ title }}</h1>
+          <h1 class="text-[clamp(2.125rem,4.4vw,3.75rem)] leading-tight">{{ title }}</h1>
           <p class="mt-1"><slot name="note" /></p>
         </header>
         <p v-if="pending.item" class="mt-6 border-l-8 border-huang bg-white px-4 py-3">

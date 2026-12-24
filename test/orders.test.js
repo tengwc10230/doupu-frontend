@@ -513,6 +513,18 @@ describe('後台訂單', () => {
     expect(button('標記為已出貨')).toBeTruthy()
   })
 
+  it('取消了又沒收到錢：不用紅字說還沒收到', async () => {
+    server.routes['GET /admin/orders/5'] = () => json(200, orderOf({ status: 'cancelled' }))
+    await open('/admin/orders/5')
+    expect(text()).toContain('付款 沒有收到付款')
+  })
+
+  it('已付款的訂單：說明為什麼這裡不能取消', async () => {
+    server.routes['GET /admin/orders/5'] = () => json(200, orderOf({ status: 'paid', paymentStatus: 'paid' }))
+    await open('/admin/orders/5')
+    expect(text()).toContain('付款後這裡不能取消')
+  })
+
   it('退款處理好後標記，標記就消失', async () => {
     const due = { status: 'cancelled', paymentStatus: 'paid' }
     server.routes['GET /admin/orders/5'] = () => json(200, orderOf({ ...due, refundDue: 200 }))

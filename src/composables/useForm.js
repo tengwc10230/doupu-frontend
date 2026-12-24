@@ -27,7 +27,10 @@ export function useForm(initial, { check = () => ({}), send, onError = () => {} 
     errors.value = { ...fields }
     message.value = text
     await nextTick()
-    form.value?.querySelector('[aria-invalid]')?.focus()
+    const wrong = form.value?.querySelector('[aria-invalid]')
+    // 紅字剛把版面撐開時，iPhone 的 Safari 不會跟著游標捲過去，所以自己捲
+    wrong?.focus({ preventScroll: true })
+    wrong?.scrollIntoView?.({ block: 'center', behavior: 'instant' })
   }
 
   async function submit() {

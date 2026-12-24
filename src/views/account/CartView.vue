@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import BeanTitle from '@/components/account/BeanTitle.vue'
 import { itemLabel as label } from '@/components/account/cartChanges'
 import CartLine from '@/components/account/CartLine.vue'
@@ -11,7 +11,8 @@ import ErrorState from '@/components/ui/ErrorState.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useFreshCart } from '@/composables/useFreshCart'
-import { price } from '@/lib/format'
+import { api } from '@/lib/api'
+import { formatDate, price } from '@/lib/format'
 import { WEIGHTS } from '@/lib/labels'
 import { useAuthStore } from '@/stores/auth'
 import { useCartStore } from '@/stores/cart'
@@ -28,6 +29,20 @@ if (cart.status !== 'loading') cart.load() // 價格和庫存可能變了
 // 數量和價格看得到，不見的豆子才需要說
 useFreshCart(({ gone }) => gone.length && toast.show(gone.join('')))
 
+// 從綠界退回來的人會以為豆子不見了
+const unpaid = ref(null)
+watch(
+  () => cart.status === 'ready' && !cart.items.length,
+  async (empty) => {
+    if (!empty) return
+    const { items } = await api
+      .get('/orders', { query: { page: 1, pageSize: 5 } })
+      .catch(() => ({ items: [] }))
+    unpaid.value = items.find((o) => o.status === 'pending_payment') ?? null
+  },
+  { immediate: true },
+)
+
 const blocked = computed(() => cart.items.filter((i) => !i.available).length)
 
 /** 說明留在那一列；那一列已經不在就用提示訊息。登入過期由 App 處理。 */
@@ -37,11 +52,14 @@ function explain(item, text) {
   else toast.error(text)
 }
 
+const gone = (item) => `${label(item)}已經不在購物車裡，可能剛才下單了，或在別的分頁移除了。`
+
 async function setQuantity(item, quantity) {
   delete errors[item.id]
   try {
     await cart.setQuantity(item.id, quantity)
   } catch (e) {
+    if (e.status === 404) return explain(item, gone(item))
     const now = cart.items.find((i) => i.id === item.id)?.quantity
     if (now && e.code === 'CHANGED_ELSEWHERE')
       return explain(item, `${e.message}，現在是 ${now} 包。還要改的話，請再按一次。`)
@@ -59,6 +77,7 @@ async function remove(item) {
     list.value?.focus()
     toast.show(`已移除 ${label(item)}。`, { action: { label: '放回去', run: () => putBack(item) } })
   } catch (e) {
+    if (e.status === 404) return explain(item, gone(item))
     explain(item, `沒有移除：${e.message}`)
   }
 }
@@ -93,6 +112,12 @@ async function putBack(item) {
       title="購物車是空的"
       message="先挑一支今天想沖的。放進來的豆子，換一台裝置登入也看得到。"
     >
+      <p v-if="unpaid" class="w-full border-l-8 border-huang bg-white px-4 py-3">
+        你剛才送出的豆子在訂單裡，還沒付款，保留到 {{ formatDate(unpaid.expiresAt) }}。
+        <RouterLink :to="`/orders/${unpaid.id}`" class="link inline-flex min-h-11 items-center"
+          >去看訂單 {{ unpaid.number }}</RouterLink
+        >
+      </p>
       <AppButton to="/beans">找豆子</AppButton>
       <template #plate><NewestBean /></template>
     </EmptyState>
@@ -109,7 +134,7 @@ async function putBack(item) {
         />
       </ul>
       <template #stub>
-        <h2 class="text-[26px] leading-tight">一共 {{ cart.count }} 包</h2>
+        <h2 class="text-[1.625rem] leading-tight">一共 {{ cart.count }} 包</h2>
         <dl class="mt-4 border-y border-mo max-lg:hidden">
           <div
             v-for="item in cart.items.filter((i) => i.available)"
@@ -126,7 +151,7 @@ async function putBack(item) {
           </div>
         </dl>
         <p class="flex items-baseline justify-between gap-4 pt-3">
-          總計，含運費<b class="text-[34px] leading-tight tabular-nums">{{ price(cart.total) }}</b>
+          總計，含運費<b class="text-[2.125rem] leading-tight tabular-nums">{{ price(cart.total) }}</b>
         </p>
         <p v-if="blocked" class="mt-3 text-zhu-deep">
           有 {{ blocked }} 項現在買不到，沒有算進總計。處理好才能往下填。

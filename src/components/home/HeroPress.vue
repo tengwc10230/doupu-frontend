@@ -109,13 +109,13 @@ onBeforeUnmount(() => {
     @apply flex flex-col gap-3 px-gutter pt-3.5 pb-5 md:flex-row md:flex-wrap md:items-center md:gap-x-10;
   }
   .inks {
-    @apply flex items-stretch max-md:order-first max-md:justify-between md:ml-auto;
+    @apply flex flex-wrap items-stretch max-md:order-first max-md:justify-between md:ml-auto;
   }
   .inks button {
-    @apply flex min-h-11 items-center gap-1.5 whitespace-nowrap md:min-h-12 md:gap-2 md:pr-3.5;
+    @apply flex min-h-11 items-center gap-1.5 whitespace-nowrap max-[359px]:gap-1 md:min-h-12 md:gap-2 md:pr-3.5;
   }
   .inks i {
-    @apply size-5 rounded-full md:size-6.5;
+    @apply size-5 shrink-0 rounded-full max-[359px]:size-4 md:size-6.5;
     border: 1.5px solid var(--ink);
     background: var(--ink);
     transition: background-color 0.2s;

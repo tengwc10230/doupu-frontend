@@ -1,10 +1,18 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useToastStore } from '@/stores/toast'
 import ToastItem from './ToastItem.vue'
 
 const toast = useToastStore()
 const host = ref(null)
+
+// 已經到了提示要帶去的那一頁，就不必再擋著畫面
+const route = useRoute()
+watch(
+  () => route.path,
+  (path) => toast.list.filter((t) => t.action?.to === path).forEach((t) => toast.dismiss(t.id)),
+)
 
 // 用 popover 放到最上層，開著對話框時也看得到；每次有新訊息就重新疊到最上面
 watch(

@@ -39,7 +39,7 @@ async function start() {
 <template>
   <section class="max-w-[44rem]">
     <div aria-live="polite">
-      <component :is="heading" class="text-[clamp(28px,3.2vw,42px)] leading-tight text-balance">{{
+      <component :is="heading" class="text-[clamp(1.75rem,3.2vw,2.625rem)] leading-tight text-balance">{{
         story.title
       }}</component>
       <p class="mt-2">{{ story.text }}</p>

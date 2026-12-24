@@ -9,6 +9,7 @@ import ConfirmHost from '@/components/ui/ConfirmHost.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
+import { useFreshCart } from '@/composables/useFreshCart'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
 import { FAILED, failedPage, openAgain } from '@/router/recover'
@@ -17,6 +18,12 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const toast = useToastStore()
+
+// 別的分頁改了購物車，頁首的包數要跟著變；這兩頁自己會讀，也要說明差異
+useFreshCart(
+  () => {},
+  () => ['cart', 'checkout'].includes(route.name),
+)
 
 /** 這一頁現在能不能看。路由守衛只擋訪客，其餘在這裡，登入狀態中途改變也會跟著變。 */
 const gate = computed(() => {

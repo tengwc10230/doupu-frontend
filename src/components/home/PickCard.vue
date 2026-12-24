@@ -14,7 +14,7 @@ defineEmits(['added'])
   <article class="bg-paper p-3.5 pb-5">
     <BeanPlate :bean="bean" :ratio="ratio" print />
     <div class="px-1.5 pt-3.5">
-      <h3 class="bean-name text-[clamp(22px,1.9vw,27px)] leading-snug">
+      <h3 class="bean-name text-[clamp(1.375rem,1.9vw,1.6875rem)] leading-snug">
         <BeanText :text="beanTitle(bean)" />
       </h3>
       <p class="mb-3">

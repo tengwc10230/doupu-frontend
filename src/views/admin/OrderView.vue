@@ -1,4 +1,5 @@
 <script setup>
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import OrderProgress from '@/components/account/OrderProgress.vue'
 import OrderSheet from '@/components/account/OrderSheet.vue'
@@ -14,6 +15,12 @@ import { ORDER_STATUS, PAYMENT_STATUS } from '@/lib/labels'
 
 const { data: order, error, loading, load } = useResource(`/admin/orders/${useRoute().params.id}`)
 load()
+/** 取消了又沒收到錢，就沒有要追的事，不用紅底 */
+const paymentTag = computed(() =>
+  order.value.status === 'cancelled' && order.value.paymentStatus !== 'paid'
+    ? { label: '沒有收到付款', tone: 'muted' }
+    : PAYMENT_STATUS[order.value.paymentStatus],
+)
 </script>
 
 <template>
@@ -22,7 +29,7 @@ load()
       <template v-if="order" #note>
         <span class="inline-flex flex-wrap items-center gap-x-5 gap-y-2 pt-1">
           <span>訂單 <StatusTag v-bind="ORDER_STATUS[order.status]" /></span>
-          <span>付款 <StatusTag v-bind="PAYMENT_STATUS[order.paymentStatus]" /></span>
+          <span>付款 <StatusTag v-bind="paymentTag" /></span>
         </span>
       </template>
       <RouterLink to="/admin/orders" class="link inline-flex min-h-11 items-center">全部訂單</RouterLink>

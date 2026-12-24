@@ -21,7 +21,8 @@ const bean = computed(() => beans.value.find(inStock))
     <BeanPlate :bean="bean" decorative />
     <span>
       <span class="block">最新上架</span>
-      <strong class="bean-name mt-1 block text-[clamp(22px,2.2vw,32px)] leading-tight group-hover:underline"
+      <strong
+        class="bean-name mt-1 block text-[clamp(1.375rem,2.2vw,2rem)] leading-tight group-hover:underline"
         >{{ bean.country }} {{ bean.name }}</strong
       >
       <span class="mt-2 block">{{ ROASTS[bean.roast].label }}，{{ FLAVORS[bean.flavor].label }}</span>

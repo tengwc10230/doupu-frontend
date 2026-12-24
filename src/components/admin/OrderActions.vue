@@ -55,7 +55,7 @@ const situation = computed(() => {
   const { status, paymentStatus, expiresAt } = props.order
   return {
     pending_payment: `等客人付款，期限是 ${formatDate(expiresAt)}，過了會自動取消。${paymentStatus === 'pending' ? '客人去過綠界，還沒收到付款。' : ''}${paymentStatus === 'failed' ? '上一次付款沒有成功。' : ''}`,
-    paid: '已收到付款，可以出貨了。',
+    paid: '已收到付款，可以出貨了。付款後這裡不能取消；客人要退的話，請先不要出貨，到綠界後台退款。',
     shipped: '已寄出，等客人收到。',
     completed: '這張訂單已經結束。',
     cancelled: '這張訂單不用出貨。',
@@ -103,7 +103,7 @@ const refund = () =>
       class="flex flex-wrap items-center gap-x-8 gap-y-3 border-l-8 border-zhu bg-white px-5 py-4"
     >
       <div class="flex-1 basis-72">
-        <h2 class="text-[24px] leading-tight text-zhu-deep">需退款 {{ price(order.refundDue) }}</h2>
+        <h2 class="text-[1.5rem] leading-tight text-zhu-deep">需退款 {{ price(order.refundDue) }}</h2>
         <p class="mt-1 leading-snug">
           {{ order.status === 'cancelled' ? '付款到的時候訂單已經取消。' : '客人重複付款，訂單只收一次。' }}
         </p>

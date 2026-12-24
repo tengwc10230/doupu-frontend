@@ -29,7 +29,9 @@ defineEmits(['retry'])
         </g>
       </svg>
       <div class="py-8 pl-6">
-        <component :is="heading" class="text-[clamp(26px,3vw,38px)] leading-snug">{{ title }}</component>
+        <component :is="heading" class="text-[clamp(1.625rem,3vw,2.375rem)] leading-snug">{{
+          title
+        }}</component>
         <p class="mt-2">{{ message }}</p>
         <div class="mt-6 flex flex-wrap items-center gap-4">
           <AppButton :loading="loading" @click="$emit('retry')">再試一次</AppButton>

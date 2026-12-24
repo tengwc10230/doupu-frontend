@@ -36,14 +36,14 @@ const layers = computed(() => {
 
 <template>
   <section aria-labelledby="reading-title">
-    <h2 id="reading-title" class="text-[clamp(26px,3vw,40px)] leading-tight">這張圖版怎麼讀</h2>
+    <h2 id="reading-title" class="text-[clamp(1.625rem,3vw,2.5rem)] leading-tight">這張圖版怎麼讀</h2>
     <dl class="mt-5 grid grid-cols-2 border-t-4 border-b border-mo md:mt-7 lg:grid-cols-4">
       <div v-for="l in layers" :key="l.kind" class="layer">
         <PlateKey :kind="l.kind" :value="l.value" ratio="3 / 2" />
-        <dt class="mt-3 text-[16px]">{{ l.name }}</dt>
+        <dt class="mt-3 text-[1rem]">{{ l.name }}</dt>
         <dd>
-          <strong class="block text-[clamp(21px,2vw,28px)] leading-snug">{{ l.title }}</strong>
-          <span class="mt-1 block text-[16px] leading-relaxed md:text-[17px]">{{ l.say }}</span>
+          <strong class="block text-[clamp(1.3125rem,2vw,1.75rem)] leading-snug">{{ l.title }}</strong>
+          <span class="mt-1 block text-[1rem] leading-relaxed md:text-[1.0625rem]">{{ l.say }}</span>
         </dd>
       </div>
     </dl>

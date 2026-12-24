@@ -53,7 +53,7 @@ function choose(bean) {
         </p>
 
         <div v-if="status === 'error'" role="alert" class="mt-8 border-y-4 border-mo py-8">
-          <p class="font-display text-[24px] font-black">檢索表讀不出來</p>
+          <p class="font-display text-[1.5rem] font-black">檢索表讀不出來</p>
           <p class="mt-1 mb-5">{{ error.message }}</p>
           <AppButton @click="load">再試一次</AppButton>
         </div>
@@ -91,7 +91,7 @@ function choose(bean) {
                     :aria-haspopup="wide ? undefined : 'dialog'"
                     @click="choose(b)"
                   >
-                    <span class="block text-[14px] md:text-[15px]">{{ b.country }}</span>
+                    <span class="block text-[0.875rem] md:text-[0.9375rem]">{{ b.country }}</span>
                     <strong class="bean-name">{{ b.name }}</strong>
                   </button>
                   <RouterLink
@@ -135,7 +135,7 @@ function choose(bean) {
     @apply border-r-0;
   }
   th a {
-    @apply flex h-full min-h-14 flex-col items-center justify-center gap-2 px-0.5 py-2 text-center font-display text-[17px] leading-tight font-black transition-colors duration-150 hover:bg-mo hover:text-huang md:text-[clamp(18px,1.7vw,23px)];
+    @apply flex h-full min-h-14 flex-col items-center justify-center gap-2 px-0.5 py-2 text-center font-display text-[1.0625rem] leading-tight font-black transition-colors duration-150 hover:bg-mo hover:text-huang md:text-[clamp(1.125rem,1.7vw,1.4375rem)];
   }
   tbody td {
     @apply h-[150px] md:h-[164px];
@@ -144,7 +144,7 @@ function choose(bean) {
     @apply block min-h-14 w-full px-2 py-1.5 text-left leading-tight transition-colors duration-150 hover:bg-[#ffd65c] md:px-3.5;
   }
   .pick strong {
-    @apply text-[16px] leading-tight md:text-[18px];
+    @apply text-[1rem] leading-tight md:text-[1.125rem];
   }
   .pick[aria-pressed='true'] {
     @apply bg-paper;

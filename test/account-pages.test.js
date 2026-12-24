@@ -203,6 +203,29 @@ describe('購物車頁', () => {
     expect(quantity()).toBe('2')
   })
 
+  it('那一項已經不在（剛下單或別處移除）：說清楚去了哪裡，不說找不到', async () => {
+    await visit('/cart', { token: 'T1' })
+    server.routes['PATCH /cart/items/1'] = () => fail(404, 'NOT_FOUND')
+    server.routes['GET /cart'] = () => json(200, cartOf())
+    server.routes['GET /orders?page=1&pageSize=5'] = () => json(200, { items: [] })
+    await press('增加一包')
+    expect(document.body.textContent).toContain('已經不在購物車裡，可能剛才下單了')
+    expect(document.body.textContent).not.toContain('訊息:NOT_FOUND')
+  })
+
+  it('空的購物車：有還沒付款的訂單就指路', async () => {
+    server.routes['GET /cart'] = () => json(200, cartOf())
+    server.routes['GET /orders?page=1&pageSize=5'] = () =>
+      json(200, {
+        items: [
+          { id: 8, number: 'B8', status: 'cancelled', expiresAt: '2026-12-24T03:00:00Z' },
+          { id: 9, number: 'B9', status: 'pending_payment', expiresAt: '2026-12-24T04:00:00Z' },
+        ],
+      })
+    await visit('/cart', { token: 'T1' })
+    expect(button('去看訂單 B9').getAttribute('href')).toBe('/orders/9')
+  })
+
   it('讀不到時可以重試', async () => {
     server.routes['GET /cart'] = () => fail(500, 'INTERNAL_ERROR')
     await visit('/cart', { token: 'T1' })

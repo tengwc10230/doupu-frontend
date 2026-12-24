@@ -26,8 +26,10 @@ const columns = [
       <RouterLink :to="`/beans/${row.id}`" class="group flex items-center gap-4">
         <BeanThumb :bean="row" :size="60" class="max-md:hidden" />
         <span class="leading-tight">
-          <span class="block text-[15px]">{{ row.country }}</span>
-          <strong class="bean-name text-[17px] group-hover:underline md:text-[20px]">{{ row.name }}</strong>
+          <span class="block text-[0.9375rem]">{{ row.country }}</span>
+          <strong class="bean-name text-[1.0625rem] group-hover:underline md:text-[1.25rem]">{{
+            row.name
+          }}</strong>
         </span>
       </RouterLink>
     </template>

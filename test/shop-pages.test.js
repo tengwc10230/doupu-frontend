@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { cartOf, fakeServer, json, member } from './helpers'
 import { settle, visit } from './page'
 
@@ -94,6 +94,38 @@ it('加購通知的「｜淺焙」和前面的字包在一起，不會斷行', a
   expect(document.querySelector('[popover] p').textContent).toBe(
     '肯亞 涅里 水洗處理｜淺焙，半磅，已放進購物車。',
   )
+})
+
+it('在商品頁時別的分頁改了購物車：頁首的包數跟著變', async () => {
+  await visit('/beans/1', { token: 'T' })
+  server.routes['GET /cart'] = () => json(200, cartOf([1, 7]))
+  window.dispatchEvent(new StorageEvent('storage', { key: 'doupu.cart' }))
+  await settle()
+  expect(document.querySelector('header').textContent).toContain('7')
+})
+
+it('到了購物車，「看購物車」的通知就收起來', async () => {
+  const full = () => json(200, cartOf([1, 1, { product: bean(8) }]))
+  server.routes['POST /cart/items'] = full
+  const router = await visit('/beans/1', { token: 'T' })
+  document.querySelector('[data-bar] button').click()
+  await settle()
+  expect(document.querySelector('[popover]').textContent).toContain('已放進購物車')
+  server.routes['GET /cart'] = full
+  await router.push('/cart')
+  await settle()
+  await vi.waitFor(() =>
+    expect(document.querySelector('[popover]')?.textContent ?? '').not.toContain('已放進購物車'),
+  ) // 收起來有動畫
+})
+
+it('字級都用相對單位，客人把瀏覽器字型調大才會跟著變大', () => {
+  const files = import.meta.glob('/src/**/*.{vue,css}', { eager: true, query: '?raw', import: 'default' })
+  const fixed = Object.entries(files).flatMap(([path, source]) =>
+    (source.match(/(?<![-\w])text-\[(?!#)[^\]]*\dpx[^\]]*\]/g) ?? []).map((c) => `${path} ${c}`),
+  )
+  expect(Object.keys(files).length).toBeGreaterThan(30)
+  expect(fixed).toEqual([])
 })
 
 describe('分頁', () => {

@@ -40,13 +40,15 @@ const near = computed(() => (bean.value ? similar(beans.value, bean.value) : [])
 
       <div class="md:pt-2">
         <h1>
-          <span class="block font-text text-[clamp(20px,1.8vw,26px)] leading-snug font-normal">{{
+          <span class="block font-text text-[clamp(1.25rem,1.8vw,1.625rem)] leading-snug font-normal">{{
             bean.country
           }}</span>
-          <span class="bean-name block text-[clamp(38px,5vw,74px)] leading-[1.12]">{{ bean.name }}</span>
-          <span class="mt-3 flex items-center gap-3 text-[clamp(20px,1.8vw,26px)] leading-snug">
+          <span class="bean-name block text-[clamp(2.375rem,5vw,4.625rem)] leading-[1.12]">{{
+            bean.name
+          }}</span>
+          <span class="mt-3 flex items-center gap-3 text-[clamp(1.25rem,1.8vw,1.625rem)] leading-snug">
             <RoastMark :roast="bean.roast" /><span class="sr-only">｜</span>{{ ROASTS[bean.roast].label }}
-            <span v-if="roasts.length" class="font-text text-[17px] font-normal">
+            <span v-if="roasts.length" class="font-text text-[1.0625rem] font-normal">
               <template v-for="(r, i) in roasts" :key="r.id"
                 >{{ i ? '、' : '也有'
                 }}<RouterLink :to="`/beans/${r.id}`" class="link">{{
@@ -101,7 +103,9 @@ const near = computed(() => (bean.value ? similar(beans.value, bean.value) : [])
     <PlateReading :bean="bean" class="mt-16 md:mt-28" />
 
     <section v-if="near.length" class="mt-16 md:mt-28" aria-labelledby="near-title">
-      <h2 id="near-title" class="mb-5 text-[clamp(26px,3vw,40px)] leading-tight md:mb-7">口味相近的豆子</h2>
+      <h2 id="near-title" class="mb-5 text-[clamp(1.625rem,3vw,2.5rem)] leading-tight md:mb-7">
+        口味相近的豆子
+      </h2>
       <BeanGrid :beans="near" class="near" />
     </section>
   </article>
@@ -147,7 +151,7 @@ const near = computed(() => (bean.value ? similar(beans.value, bean.value) : [])
     @apply -ml-[17px] flex flex-wrap gap-y-1;
   }
   .notes li {
-    @apply border-l border-mo px-4 font-display text-[clamp(21px,2vw,29px)] leading-snug font-black;
+    @apply border-l border-mo px-4 font-display text-[clamp(1.3125rem,2vw,1.8125rem)] leading-snug font-black;
   }
   .facts {
     @apply mt-7 border-t border-mo;

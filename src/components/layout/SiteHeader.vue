@@ -17,9 +17,9 @@ const loginLink = () => ({
   <header>
     <nav
       aria-label="主選單"
-      class="flex h-14 items-center gap-4 px-gutter max-[359px]:gap-2.5 md:h-15 md:gap-9"
+      class="flex min-h-14 flex-wrap items-center gap-x-4 px-gutter max-[359px]:gap-x-2.5 md:min-h-15 md:gap-x-9"
     >
-      <RouterLink to="/" class="font-display text-[26px] leading-none font-black" aria-label="豆譜首頁"
+      <RouterLink to="/" class="font-display text-[1.625rem] leading-none font-black" aria-label="豆譜首頁"
         >豆譜</RouterLink
       >
       <RouterLink to="/beans" class="item">找豆子</RouterLink>
@@ -57,7 +57,7 @@ const loginLink = () => ({
     @apply underline;
   }
   .count {
-    @apply ml-2 min-w-6.5 px-1.5 max-[359px]:ml-1 text-center text-[17px] leading-6.5;
+    @apply ml-2 min-w-6.5 px-1.5 max-[359px]:ml-1 text-center text-[1.0625rem] leading-6.5;
     animation: stamp 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
   }
   @keyframes stamp {

@@ -35,7 +35,7 @@ const keys = [
                 ratio="var(--sample)"
                 class="border-3 border-paper md:border-5"
               />
-              <span class="mt-1 block leading-snug max-md:text-center max-md:text-[16px]">{{ s.label }}</span>
+              <span class="mt-1 block leading-snug max-md:text-center max-md:text-[1rem]">{{ s.label }}</span>
             </li>
           </ul>
         </div>
@@ -63,7 +63,7 @@ const keys = [
     direction: ltr;
   }
   h3 {
-    @apply h-[10.5rem] text-[20px] leading-tight tracking-widest whitespace-nowrap [writing-mode:vertical-rl] md:h-auto md:text-[25px];
+    @apply h-[10.5rem] text-[1.25rem] leading-tight tracking-widest whitespace-nowrap [writing-mode:vertical-rl] md:h-auto md:text-[1.5625rem];
   }
   ul {
     @apply grid min-w-0 flex-1 grid-cols-3 content-start gap-2 md:grid-cols-1 md:gap-4.5;

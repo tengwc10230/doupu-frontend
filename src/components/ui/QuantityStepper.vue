@@ -83,13 +83,13 @@ const typed = () => set(Number(text.value.normalize('NFKC').trim() || NaN))
     @apply grid h-11.5 w-12 place-items-center hover:not-disabled:bg-mo hover:not-disabled:text-paper disabled:cursor-not-allowed disabled:text-mo/30;
   }
   .note {
-    @apply mt-1 block text-[16px] leading-snug whitespace-nowrap text-zhu-deep empty:mt-0;
+    @apply mt-1 block text-[1rem] leading-snug whitespace-nowrap text-zhu-deep empty:mt-0;
   }
   svg {
     @apply w-3 fill-none stroke-current stroke-2;
   }
   input {
-    @apply h-11.5 w-12 border-x border-mo text-center font-display text-[20px] font-black tabular-nums;
+    @apply h-11.5 w-12 border-x border-mo text-center font-display text-[1.25rem] font-black tabular-nums;
   }
 }
 </style>

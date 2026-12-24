@@ -8,7 +8,7 @@ defineProps({ title: { type: String, required: true } })
     class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b-4 border-mo pt-8 pb-4 md:pt-12"
   >
     <div>
-      <h1 class="text-[clamp(30px,3.6vw,50px)] leading-tight">{{ title }}</h1>
+      <h1 class="text-[clamp(1.875rem,3.6vw,3.125rem)] leading-tight">{{ title }}</h1>
       <p v-if="$slots.note" class="mt-1"><slot name="note" /></p>
     </div>
     <div v-if="$slots.default" class="flex flex-wrap items-center gap-3"><slot /></div>

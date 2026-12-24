@@ -49,10 +49,10 @@ const soldOut = computed(() => !inStock(props.bean))
     @apply relative flex h-full flex-col p-2 md:p-3;
   }
   .caption {
-    @apply flex flex-1 flex-col px-1.5 pt-3 pb-2 text-[16px] leading-relaxed transition-colors duration-150 md:px-2 md:text-[17px];
+    @apply flex flex-1 flex-col px-1.5 pt-3 pb-2 text-[1rem] leading-relaxed transition-colors duration-150 md:px-2 md:text-[1.0625rem];
   }
   h3 {
-    @apply mb-2 text-[20px] md:text-[23px];
+    @apply mb-2 text-[1.25rem] md:text-[1.4375rem];
   }
   .roast {
     @apply flex items-center gap-2;
@@ -64,7 +64,7 @@ const soldOut = computed(() => !inStock(props.bean))
     @apply mt-auto;
   }
   .price b {
-    @apply text-[19px] tabular-nums;
+    @apply text-[1.1875rem] tabular-nums;
   }
   /* 滑過時整格反白，像翻到這一頁 */
   .card:hover {
@@ -81,7 +81,7 @@ const soldOut = computed(() => !inStock(props.bean))
   }
   /* 售完章 */
   .stamp {
-    @apply absolute right-3 bottom-3 bg-zhu-field px-1.5 py-2.5 font-display text-[20px] leading-none font-black tracking-widest text-white [writing-mode:vertical-rl];
+    @apply absolute right-3 bottom-3 bg-zhu-field px-1.5 py-2.5 font-display text-[1.25rem] leading-none font-black tracking-widest text-white [writing-mode:vertical-rl];
     outline: 2px solid var(--color-zhu-field);
     outline-offset: 3px;
     transform: rotate(-4deg);
