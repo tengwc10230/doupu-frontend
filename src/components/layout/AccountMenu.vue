@@ -25,7 +25,7 @@ const onFocusOut = (e) => menu.value?.contains(e.relatedTarget) || close() // �
   <details ref="menu" class="relative min-w-0" @keydown.esc="onEscape" @focusout="onFocusOut">
     <summary
       class="flex min-h-11 list-none items-center gap-1.5 whitespace-nowrap max-[359px]:gap-1 [&::-webkit-details-marker]:hidden"
-      aria-label="我的帳號"
+      :aria-label="`${auth.user.name}，我的帳號`"
     >
       <span class="max-w-[7em] min-w-0 truncate max-md:max-w-[4em] max-[359px]:hidden">{{
         auth.user.name

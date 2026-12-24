@@ -125,3 +125,14 @@ test('字型一次換好：主要頁面只下載兩個字型檔', async ({ page 
     expect(fonts.length, `${path} ${fonts.join(' ')}`).toBeLessThanOrEqual(2)
   }
 })
+
+// 頁面還在下載就離開，瀏覽器會取消下載；曾經因此自動重整，把人拉回上一頁
+test('還沒載完就換到別頁，不會被拉回來', async ({ page, allow }) => {
+  allow.push(/preload CSS|importing a module|dynamically imported module|module script/i)
+  for (let i = 0; i < 6; i++) {
+    await page.goto('/login')
+    await page.goto('/register')
+    await page.waitForTimeout(500)
+    expect(new URL(page.url()).pathname).toBe('/register')
+  }
+})

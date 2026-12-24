@@ -26,21 +26,23 @@ const broken = async () => {
   await settle()
 }
 
-it('頁面程式下載失敗：直接重新載入那一頁', async () => {
+const button = (label) =>
+  [...document.querySelectorAll('button')].find((el) => el.textContent.trim() === label)
+
+// 使用者正要離開時，瀏覽器也會取消下載而出現同樣的錯誤；自己重整會把人拉回來
+it('頁面程式下載失敗：說明並給重新載入的按鈕，不自己重整', async () => {
   await broken()
+  expect(reload).not.toHaveBeenCalled()
+  expect(document.body.textContent).toContain('這一頁沒有載入成功')
+  button('重新載入').click()
   expect(reload).toHaveBeenCalledWith('/broken')
 })
 
-it('剛重新載入過還是失敗，就不再重來，改用文字說明', async () => {
-  await broken()
-  await broken()
-  expect(reload).toHaveBeenCalledTimes(1)
-  expect(document.body.textContent).toContain('這一頁沒有載入成功')
-})
-
-it('斷線時不重新載入，免得變成瀏覽器的錯誤頁', async () => {
+it('斷線時按下去不重新載入，免得變成瀏覽器的錯誤頁', async () => {
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
   await broken()
+  button('重新載入').click()
+  await settle()
   expect(reload).not.toHaveBeenCalled()
   expect(document.body.textContent).toContain('這一頁沒有載入成功')
 })
