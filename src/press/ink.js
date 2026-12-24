@@ -100,6 +100,17 @@ export class Press {
   knock(path) {
     this.fill(path, [0, 0, 0, 0])
   }
+  /** 四塊版一起換到以 (x, y) 為原點、放大 s 倍、轉 rot 的小座標，畫完換回來 */
+  place(x, y, s, rot, draw) {
+    for (const c of this.plates) {
+      c.save()
+      c.translate(x, y)
+      c.rotate(rot)
+      c.scale(s, s)
+    }
+    draw()
+    for (const c of this.plates) c.restore()
+  }
   finish() {
     this.plates.forEach((c, i) => {
       c.save()

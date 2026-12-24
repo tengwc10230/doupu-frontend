@@ -43,7 +43,9 @@ it('iOS 16 沒有 popover：提示仍固定在畫面上', async () => {
 it('不用舊版 iOS、Firefox 沒有的寫法：頁面會打不開或圖版空白', () => {
   const files = readdirSync('src', { recursive: true }).filter((f) => /\.(vue|js)$/.test(f))
   const bad = files.filter((f) =>
-    /\(\?<[=!]|AbortSignal\.any|roundRect\(/.test(readFileSync(`src/${f}`, 'utf8')),
+    /\(\?<[=!]|AbortSignal\.any|roundRect\(|\.filter\s*=|createConicGradient/.test(
+      readFileSync(`src/${f}`, 'utf8'),
+    ),
   )
   expect(bad).toEqual([])
 })

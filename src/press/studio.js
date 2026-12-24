@@ -30,13 +30,19 @@ function getWorker() {
   return worker
 }
 
-/** 圖版只需要這幾個欄位；價格或庫存變了不用重畫 */
-export const plateFields = ({ id, country, roast, flavor, process }) => ({
+const splitNotes = (notes) =>
+  (Array.isArray(notes) ? notes : String(notes ?? '').split(/[、,，;；\n]/))
+    .map((s) => String(s).trim())
+    .filter(Boolean)
+
+/** 圖版只需要這幾個欄位；價格或庫存變了不用重畫。後台校樣的風味還是一整串字，在這裡拆開 */
+export const plateFields = ({ id, country, roast, flavor, process, notes }) => ({
   id,
   country,
   roast,
   flavor,
   process,
+  notes: splitNotes(notes),
 })
 
 /** 回傳 Promise<影像陣列>。同樣的成品只畫一次。 */

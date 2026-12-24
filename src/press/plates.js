@@ -1,11 +1,14 @@
 import { INKS, Press, rng } from './ink.js'
 import { cloud, ridge, shrubs, sky, smoke, water } from './scenery.js'
 import { branch, cherry, flower, leaf } from './botany.js'
+import { pickMotifs } from './flavors.js'
+import { HANGING, drawMotif } from './motifs.js'
 import { TITLE } from './title.js'
 import { HERO_MOUNTAIN, mountainOf } from './origins.js'
 
 /* 圖版四層：山形＝產地、天色＝烘焙度、天空刻線＝處理法、枝頭＝風味。
-   這四層只由商品資料決定；構圖（枝條走向、日、雲、水、山脊）由商品 id 決定。 */
+   前景的主角、配角是風味描述裡的東西（草莓、花生……）。
+   這些只由商品資料決定；構圖（枝條走向、日、雲、水、山脊）由商品 id 決定。 */
 
 const top = (h, to, stops) => ({ g: [0, 0, 0, h * to], s: stops })
 
@@ -80,10 +83,27 @@ const FRUIT = {
   nutty_cocoa: { count: 5, ripe: (q) => (q() < 0.75 ? 1.2 : 0.2), fruit: 13, rust: true },
 }
 
-/* 枝條姿態。pts 是三次貝茲（左右翻面前），sun 是日可以出現的範圍，避開枝葉。 */
+/* 枝條姿態。pts 是三次貝茲（左右翻面前），sun 是日可以出現的範圍，避開枝葉。
+   cast 是有風味物時的擺法：主角、配角的 [x, y, 半徑]，枝條退到旁邊。沒有風味物就用大枝條。 */
 const POSES = [
   {
     name: '斜上',
+    cast: {
+      hero: [0.67, 0.71, 0.33],
+      second: [0.19, 0.86, 0.175],
+      sprigs: [
+        {
+          pts: [
+            [-0.06, 0.74],
+            [0.08, 0.7],
+            [0.2, 0.64],
+            [0.36, 0.5],
+          ],
+          nodes: 2,
+          leaf: 0.24,
+        },
+      ],
+    },
     sun: [
       [0.2, 0.6],
       [0.16, 0.28],
@@ -103,6 +123,23 @@ const POSES = [
   },
   {
     name: '垂枝',
+    cast: {
+      hero: [0.36, 0.72, 0.34],
+      hanging: [0.3, 0.33, 0.3],
+      second: [0.79, 0.83, 0.2],
+      sprigs: [
+        {
+          pts: [
+            [-0.06, 0.07],
+            [0.12, 0.04],
+            [0.3, 0.07],
+            [0.48, 0.15],
+          ],
+          nodes: 2,
+          leaf: 0.25,
+        },
+      ],
+    },
     sun: [
       [0.62, 0.8],
       [0.3, 0.36],
@@ -122,6 +159,22 @@ const POSES = [
   },
   {
     name: '臥枝',
+    cast: {
+      hero: [0.44, 0.67, 0.34],
+      second: [0.84, 0.86, 0.175],
+      sprigs: [
+        {
+          pts: [
+            [1.06, 0.72],
+            [0.98, 0.64],
+            [0.92, 0.52],
+            [0.88, 0.38],
+          ],
+          nodes: 2,
+          leaf: 0.23,
+        },
+      ],
+    },
     sun: [
       [0.24, 0.78],
       [0.15, 0.3],
@@ -141,6 +194,22 @@ const POSES = [
   },
   {
     name: '直立',
+    cast: {
+      hero: [0.64, 0.74, 0.32],
+      second: [0.21, 0.87, 0.18],
+      sprigs: [
+        {
+          pts: [
+            [0.12, 1.07],
+            [0.08, 0.85],
+            [0.13, 0.62],
+            [0.1, 0.4],
+          ],
+          nodes: 3,
+          leaf: 0.23,
+        },
+      ],
+    },
     sun: [
       [0.56, 0.8],
       [0.15, 0.26],
@@ -160,6 +229,22 @@ const POSES = [
   },
   {
     name: '對生',
+    cast: {
+      hero: [0.58, 0.71, 0.32],
+      second: [0.17, 0.87, 0.17],
+      sprigs: [
+        {
+          pts: [
+            [1.06, 0.98],
+            [0.98, 0.9],
+            [0.9, 0.78],
+            [0.86, 0.6],
+          ],
+          nodes: 2,
+          leaf: 0.25,
+        },
+      ],
+    },
     sun: [
       [0.3, 0.7],
       [0.14, 0.24],
@@ -205,10 +290,13 @@ export function planPlate({ id }) {
   return {
     pose: pose.name,
     sprigs: pose.sprigs,
+    cast: pose.cast,
     flip,
     sun: [flip ? 1 - x : x, range(pose.sun[1], t(1))],
     sunSize: 0.88 + t(2) * 0.36,
     ridge: [t(3), t(4), t(5)],
+    // 近景、中景、遠景：主角的大小
+    zoom: [1, 1.18, 0.9][Math.floor(id / POSES.length) % 3],
     mirror: Math.floor(id / 3) % 2 === 1,
     waterline: 0.76 + t(6) * 0.09,
     clouds: Math.floor(t(7) * 3),
@@ -344,7 +432,9 @@ export function drawBean(bean, w, h, scale) {
   if (wet) water(P, shore, u, seed, time.night)
 
   const X = (v) => w * (plan.flip ? 1 - v : v)
-  plan.sprigs.forEach((s, i) => {
+  const motifs = pickMotifs(bean.notes)
+  const sprigs = motifs.length ? plan.cast.sprigs : plan.sprigs
+  sprigs.forEach((s, i) => {
     const lift = (r() - 0.5) * 0.08
     branch(P, {
       ...fruit,
@@ -362,10 +452,17 @@ export function drawBean(bean, w, h, scale) {
       hatch: 4,
     })
   })
+  const [star, extra] = motifs
+  if (star) {
+    const { hero, second, hanging } = plan.cast
+    const [x, y, size] = (HANGING.has(star.kind) && hanging) || hero
+    drawMotif(P, star, X(x), h * y + m * (plan.zoom - 1) * 0.25, m * size * plan.zoom, u)
+    if (extra) drawMotif(P, extra, X(second[0]), h * second[1], m * second[2], u)
+  }
   return P.finish()
 }
 
-/** 小縮圖：同樣四層，但只留一座山、一顆日、一片葉、一叢果，線條加粗 */
+/** 小縮圖：同樣四層，但只留一座山、一顆日、一片葉、一樣風味物，線條加粗 */
 export function drawThumb(bean, w, h, scale) {
   const plan = planPlate(bean)
   const time = TIME[bean.roast]
@@ -414,7 +511,10 @@ export function drawThumb(bean, w, h, scale) {
     hatch: 1,
     deep: 0.1,
   })
-  if (bean.flavor === 'floral_fruity') {
+  const [hero] = pickMotifs(bean.notes)
+  if (hero) {
+    drawMotif(P, hero, X(0.52), h * 0.65, w * 0.38, u * 0.75)
+  } else if (bean.flavor === 'floral_fruity') {
     flower(P, X(0.36), h * 0.72, w * 0.24, 0.4, u * 0.8)
     cherry(P, X(0.18), h * 0.87, w * 0.11, 0.5, 0.9, u * 0.8)
   } else {
