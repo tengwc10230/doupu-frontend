@@ -36,6 +36,7 @@ function onDown(e) {
 }
 function onMove(e) {
   if (!drag) return
+  if (!(e.buttons & 1)) return onUp() // 在外面放開的，這裡沒收到 pointerup
   const dx = e.clientX - drag.x
   if (!drag.moved && Math.abs(dx) < 5) return
   if (!drag.moved) {
