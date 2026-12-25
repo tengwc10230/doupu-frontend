@@ -211,3 +211,20 @@ test('抽豆機：翻開後才能買，卡片上的豆子就是點進去的商�
   const name = title.split('｜')[0].split(' ').slice(1).join(' ') // 「產地 豆名｜烘焙度」
   await expect(page.locator('h1')).toContainText(name)
 })
+
+test('再抽一次和第一次一樣，從倒豆子開始演完整段', async ({ page }) => {
+  await page.goto('/')
+  const machine = page.getByRole('dialog', { name: '抽豆機' })
+  const buy = machine.getByRole('link', { name: '去買這支' })
+  const took = async (press) => {
+    await press()
+    await expect(buy).toBeHidden()
+    const start = Date.now()
+    await expect(buy).toBeVisible({ timeout: 20000 })
+    return Date.now() - start
+  }
+  const first = await took(() => page.getByRole('button', { name: '抽一支豆子' }).click())
+  await page.waitForTimeout(600) // 按鈕剛出現時先不收點擊
+  const again = await took(() => machine.getByRole('button', { name: '再抽一次' }).click())
+  expect(again).toBeGreaterThan(first * 0.9)
+})

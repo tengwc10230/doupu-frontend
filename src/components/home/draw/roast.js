@@ -26,7 +26,7 @@ import {
  * 烘一鍋豆子：倒豆、翻滾、上色、一爆、下豆、卡片掉出來。
  * 時間由自己的時鐘推進（秒），畫面卡住時只會變慢，不會跳過去。
  */
-const FULL = {
+const TIMES = {
   pour: 0.1,
   gate: 0.8,
   feed: 0.95,
@@ -37,18 +37,7 @@ const FULL = {
   drop: 6.3,
   open: 7.25,
 }
-/** 再抽一次：豆子已經在滾筒裡，直接上色；掉卡和翻開跟第一次一樣快 */
-const AGAIN = {
-  pour: -9,
-  gate: -9,
-  feed: -9,
-  roast: 0.05,
-  bangs: [0.8, 1.02],
-  door: 1.15,
-  peek: 1.6,
-  drop: 2.1,
-  open: 3.05,
-}
+const BACK = 0.9 // 再抽一次：先花多久從冷卻盤退回整台機器，接著和第一次一樣
 const FLIP = 0.95 // 翻開到看得清楚
 const DONE = { light: 0.6, medium: 0.8, dark: 1 }
 const COUNT = 46 // 一鍋幾顆
@@ -152,14 +141,14 @@ export class Roast {
   }
 
   start(roast, again = false) {
-    const T = (this.T = again ? AGAIN : FULL)
+    const T = (this.T = TIMES)
     this.again = again
     this.stop()
     this.done = DONE[roast]
     this.glossy = roast === 'dark'
-    this.t = 0
+    this.t = again ? -BACK : 0
     this.cues = [
-      [T.feed, () => (this.toFeed = again ? 0 : COUNT)],
+      [T.feed, () => (this.toFeed = COUNT)],
       ...T.bangs.map((at, i) => [at, () => this.bang(1 - i * 0.2)]),
       [T.door, () => this.puff(0, MOUTH.y + 20, 1, 3, 1.1)],
       [T.peek, () => this.phase('peek')],
@@ -182,16 +171,7 @@ export class Roast {
     this.opened = 0
     this.stamped = 0
     this.heap = this.pile()
-    if (again) {
-      while (this.drum.length < COUNT) this.feed()
-      for (const b of this.drum) {
-        const at = [rand(-70, 70), rand(0, 85)]
-        Object.assign(b, { x: DRUM.x + at[0], y: DRUM.y + at[1], in: true })
-        b.px = b.x
-        b.py = b.y
-      }
-      for (let i = 0; i < 90; i++) this.tumble(1 / 120, 1.65)
-    } else this.sweep()
+    if (!again) this.sweep()
     this.hopper = Array.from({ length: 27 }, (_, i) => {
       const a = i * 2.4
       const r = Math.sqrt(i / 27)
@@ -263,10 +243,6 @@ export class Roast {
   /** 溫度針和豆色：在每一種烘焙度的門口都猶豫一下，再決定要不要往上 */
   heat() {
     const { t, done, T } = this
-    if (this.again) {
-      const p = lerp(0.08, done, span(t, T.roast, T.bangs[1]))
-      return [p, p]
-    }
     let p = 0.6 * clamp((t - T.roast) / 2.15) ** 1.15
     if (done > 0.6) p += 0.2 * span(t, 3.85, 4.4)
     if (done > 0.8) p += 0.2 * span(t, 4.5, 5.05)
@@ -284,7 +260,7 @@ export class Roast {
     this.wheel = (this.wheel ?? 0) + speed * 2.4 * dt
     this.shake *= Math.exp(-dt * 9)
     this.flash *= Math.exp(-dt * 6)
-    if (this.again && !this.stamped && t > 0.3) this.sweep()
+    if (this.again && !this.stamped && t > 0) this.sweep()
 
     const goal = t - T.feed
     while (this.toFeed && this.fed < (goal / 0.95) * COUNT) this.feed()
@@ -293,7 +269,7 @@ export class Roast {
 
     // 下豆
     if (t > T.door + 0.06 && this.drum.length) {
-      this.let += dt * (this.again ? 72 : 56)
+      this.let += dt * 56
       while (this.let > 1) {
         this.let--
         const low = this.drum.reduce(
@@ -694,10 +670,10 @@ export class Roast {
   camera() {
     const { far, near, t, T, again } = this
     // 慢慢推近觀豆窗，爆完停一下，不拉遠，直接跟著豆子往下
-    this.peak = again ? 0.35 * (1 - span(t, 0.95, 1.4)) : span(t, 1.2, 3.7)
+    this.peak = span(t, 1.2, 3.7)
     const s0 = far.s * (this.look / far.s) ** this.peak
     const y0 = lerp(far.y + DRUM.y * far.s, this.h * 0.47, this.peak) - DRUM.y * s0
-    const k = again ? 1 - span(t, 0, 0.6) + span(t, 1.3, 2.5) : span(t, 4.8, 6.6)
+    const k = span(t, 4.8, 6.6) + (again ? 1 - span(t, -BACK, 0) : 0)
     const s = s0 * (near.s / s0) ** k
     const at = lerp(y0 + MOUTH.y * s0, near.y + MOUTH.y * near.s, k)
     this.peak = this.state === 'open' ? 0 : this.peak * (1 - k) // 房間也跟著回到地板
@@ -730,11 +706,12 @@ export class Roast {
     drawWheel(c, this.wheel)
     drawNeedle(c, needle)
     drawGate(c, span(t, T.gate, T.gate + 0.16) - span(t, T.feed + 1.35, T.feed + 1.65))
-    drawDoor(c, t < T.door ? 0 : 1 - Math.exp(-(t - T.door) * 11) * Math.cos((t - T.door) * 17))
+    const shut = this.again ? 1 - span(t, -BACK, 0.35 - BACK) : 0 // 上一次開著的門
+    drawDoor(c, t < T.door ? shut : 1 - Math.exp(-(t - T.door) * 11) * Math.cos((t - T.door) * 17))
     if (this.state === 'open') this.drawHalo(c)
     // 卡片浮起來以後，什麼都不能擋在它前面
     const top = this.state === 'open' ? c : f
-    if (this.again && !this.stamped) c.globalAlpha = f.globalAlpha = 1 - clamp(t / 0.3)
+    if (this.again && !this.stamped) c.globalAlpha = f.globalAlpha = 1 - clamp((t + BACK) / 0.5)
     c.drawImage(this.heaps[0][0], -220, 600, 440, 130)
     top.drawImage(this.heaps[1][0], -220, 600, 440, 130)
     c.globalAlpha = f.globalAlpha = 1
