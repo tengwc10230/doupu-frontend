@@ -693,14 +693,14 @@ export class Roast {
 
   camera() {
     const { far, near, t, T, again } = this
-    // 慢慢推近觀豆窗，爆完拉回來，再跟著豆子往下
-    this.peak = again ? 0.35 * (1 - span(t, 0.95, 1.4)) : span(t, 1.2, 3.7) - span(t, 4.15, 5.15)
+    // 慢慢推近觀豆窗，爆完停一下，不拉遠，直接跟著豆子往下
+    this.peak = again ? 0.35 * (1 - span(t, 0.95, 1.4)) : span(t, 1.2, 3.7)
     const s0 = far.s * (this.look / far.s) ** this.peak
     const y0 = lerp(far.y + DRUM.y * far.s, this.h * 0.47, this.peak) - DRUM.y * s0
-    const k = again ? 1 - span(t, 0, 0.6) + span(t, 1.3, 2.5) : span(t, 5.25, 6.68)
+    const k = again ? 1 - span(t, 0, 0.6) + span(t, 1.3, 2.5) : span(t, 4.8, 6.6)
     const s = s0 * (near.s / s0) ** k
     const at = lerp(y0 + MOUTH.y * s0, near.y + MOUTH.y * near.s, k)
-    if (this.state === 'open') this.peak = 0
+    this.peak = this.state === 'open' ? 0 : this.peak * (1 - k) // 房間也跟著回到地板
     return { s, y: at - MOUTH.y * s + Math.sin(t * 74) * this.shake }
   }
 

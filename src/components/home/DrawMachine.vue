@@ -15,6 +15,7 @@ import { Roast } from './draw/roast'
 const props = defineProps({
   beans: { type: Array, required: true },
   last: { type: Object, default: null },
+  keys: Boolean, // 是用鍵盤打開的
 })
 const emit = defineEmits(['drawn', 'close'])
 
@@ -31,6 +32,7 @@ const phase = ref('roast') // roast → peek → drop → open
 const ready = ref(false) // 卡片翻到正面、看得清楚了，才給買的按鈕
 const fresh = ref(false) // 按鈕剛出現：先不收點擊，免得連點誤觸
 const round = ref(0)
+const keyed = ref(props.keys) // 焦點外框只給用鍵盤的人；Safari 用滑鼠點開也會畫
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 let show = null
 let timer
@@ -97,10 +99,15 @@ function resize() {
   timer = setTimeout(() => set() && show.draw(), 120)
 }
 
+const byKey = () => (keyed.value = true)
+const byHand = () => (keyed.value = false)
+
 onMounted(() => {
   dialog.value.showModal()
   start()
   addEventListener('resize', resize)
+  addEventListener('keydown', byKey)
+  addEventListener('pointerdown', byHand)
 })
 onBeforeUnmount(() => {
   round.value++
@@ -108,6 +115,8 @@ onBeforeUnmount(() => {
   clearTimeout(guard)
   show?.stop()
   removeEventListener('resize', resize)
+  removeEventListener('keydown', byKey)
+  removeEventListener('pointerdown', byHand)
 })
 </script>
 
@@ -115,7 +124,7 @@ onBeforeUnmount(() => {
   <dialog
     ref="dialog"
     class="on-ink stage"
-    :class="phase"
+    :class="[phase, { keys: keyed }]"
     aria-label="抽豆機"
     @cancel.prevent="emit('close')"
     @click="finish"
@@ -171,7 +180,7 @@ onBeforeUnmount(() => {
     @apply absolute top-0 left-1/2;
     width: max(150px, min(300px, 72vw, calc((100vh - 330px) / 1.18)));
     @media (width >= 48rem) and (height >= 700px) {
-      width: min(340px, calc((100vh - 280px) / 1.52));
+      width: min(430px, calc((100vh - 280px) / 1.52));
     }
     transform: translate(-50%, 100vh);
     transform-origin: 50% 0;
@@ -194,6 +203,12 @@ onBeforeUnmount(() => {
   .more {
     @apply bg-paper text-mo;
   }
+  @media (width >= 48rem) and (height >= 700px) {
+    .buy,
+    .more {
+      @apply min-h-14 px-10 text-[1.375rem];
+    }
+  }
   .acts {
     animation: enter 0.35s;
   }
@@ -209,6 +224,9 @@ onBeforeUnmount(() => {
   }
   .close svg {
     @apply w-4.5 fill-none stroke-current stroke-2;
+  }
+  .stage:not(.keys) :focus-visible {
+    outline: none;
   }
   /* 橫拿的手機：卡片整張縮小（draw/roast.js），按鈕放到右邊 */
   @media (max-height: 520px) {

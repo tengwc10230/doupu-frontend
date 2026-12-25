@@ -54,7 +54,11 @@ function toggle(i) {
   inks[i].on = !inks[i].on
   sheet.toggle(i, inks[i].on)
 }
-const draw = () => (drawing.value = !busy.value && beans.value.length > 0)
+const keys = ref(false) // 用鍵盤按的（點擊次數是 0）
+function draw(e) {
+  keys.value = e.detail === 0
+  drawing.value = !busy.value && beans.value.length > 0
+}
 async function closeMachine() {
   drawing.value = false
   if (!drawn.value || retitle.name === drawn.value.name) return
@@ -140,7 +144,14 @@ onBeforeUnmount(() => {
         </button>
       </div>
     </div>
-    <DrawMachine v-if="drawing" :beans="beans" :last="drawn" @drawn="drawn = $event" @close="closeMachine" />
+    <DrawMachine
+      :keys="keys"
+      v-if="drawing"
+      :beans="beans"
+      :last="drawn"
+      @drawn="drawn = $event"
+      @close="closeMachine"
+    />
   </section>
 </template>
 

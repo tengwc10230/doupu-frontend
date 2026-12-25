@@ -152,6 +152,23 @@ describe('首頁', () => {
     expect(machine().textContent).toContain('去買這支')
   })
 
+  it('用滑鼠或手指打開，按鈕沒有焦點外框；用鍵盤才有', async () => {
+    motion = true
+    await visit('/')
+    const open = (detail) =>
+      button('抽一支豆子').dispatchEvent(new MouseEvent('click', { bubbles: true, detail }))
+    open(1)
+    await settle()
+    expect(machine().classList).not.toContain('keys')
+    dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }))
+    await settle()
+    expect(machine().classList).toContain('keys')
+    await press('關閉', machine())
+    open(0) // 鍵盤的 Enter 和螢幕報讀的點擊
+    await settle()
+    expect(machine().classList).toContain('keys')
+  })
+
   it('最新上架的卡片先蓋著、進到畫面才翻開；不要動畫的人直接看到正面', async () => {
     await visit('/')
     expect(document.querySelectorAll('#new .down')).toHaveLength(0)
