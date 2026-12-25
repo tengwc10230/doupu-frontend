@@ -23,18 +23,6 @@ export function pickNext(beans, last, random = Math.random) {
   return pool[Math.floor(random() * pool.length)] ?? null
 }
 
-/** 抽豆機的一條轉輪，由上到下：第 1 格是要停的，其餘隨機，相鄰不重複 */
-export function reel(values, final, length, random = Math.random) {
-  const cells = [final]
-  const next = () => {
-    const others = values.filter((v) => v !== cells.at(-1))
-    return others[Math.floor(random() * others.length)] ?? final
-  }
-  const above = next()
-  while (cells.length < length - 1) cells.push(next())
-  return [above, ...cells]
-}
-
 const roastGap = (a, b) => Math.abs(STEPS.indexOf(a) - STEPS.indexOf(b))
 
 /** 查無結果時的鄰近選項：有貨、風味優先對上，再來烘焙度最近。都沒貨就回 null。 */

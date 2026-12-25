@@ -198,25 +198,16 @@ test('標點不會掉到行首', async ({ page, isMobile }) => {
   expect(bad).toEqual([])
 })
 
-test('抽豆機：轉輪停下的產地和烘焙度，就是掉出來的那一支；點下去是它的商品頁', async ({ page }) => {
+test('抽豆機：翻開後才能買，卡片上的豆子就是點進去的商品頁', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: '抽一支豆子' }).click()
   const machine = page.getByRole('dialog', { name: '抽豆機' })
-  await page.waitForTimeout(3150) // 三個都停了，卡片還沒出來
-  const stopped = await machine.locator('.reel').evaluateAll((reels) =>
-    reels.map((reel) => {
-      const box = reel.getBoundingClientRect()
-      const middle = box.top + box.height / 2
-      const cell = [...reel.querySelectorAll('.cell')].find((c) => {
-        const { top, bottom } = c.getBoundingClientRect()
-        return top <= middle && bottom > middle
-      })
-      return cell.dataset.id ?? cell.textContent
-    }),
-  )
   const buy = machine.getByRole('link', { name: '去買這支' })
+  await expect(buy).toBeVisible({ timeout: 15000 })
+  const card = machine.locator('article h3 a')
+  const [title, href] = [await card.getAttribute('aria-label'), await card.getAttribute('href')]
   await buy.click()
-  await expect(page).toHaveURL(new RegExp(`/beans/${stopped[1]}$`)) // 等換頁完成
-  await expect(page.locator('h1')).toContainText(stopped[0])
-  await expect(page.locator('#main')).toContainText(stopped[2])
+  await expect(page).toHaveURL(new RegExp(`${href}$`)) // 等換頁完成
+  const name = title.split('｜')[0].split(' ').slice(1).join(' ') // 「產地 豆名｜烘焙度」
+  await expect(page.locator('h1')).toContainText(name)
 })

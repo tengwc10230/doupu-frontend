@@ -15,10 +15,10 @@ import {
   drawGate,
   drawLeaf,
   drawNeedle,
-  drawPuff,
   drawRig,
   drawRoom,
   drawWheel,
+  mix,
   roastColor,
 } from './art'
 
@@ -26,23 +26,37 @@ import {
  * 烘一鍋豆子：倒豆、翻滾、上色、一爆、下豆、卡片掉出來。
  * 時間由自己的時鐘推進（秒），畫面卡住時只會變慢，不會跳過去。
  */
-const T = {
+const FULL = {
   pour: 0.1,
   gate: 0.8,
   feed: 0.95,
   roast: 1.5,
-  crack: 4.05,
-  door: 5,
-  peek: 5.6,
-  drop: 6.25,
-  open: 7.05,
+  bangs: [4, 4.4, 4.75],
+  door: 5.1,
+  peek: 5.7,
+  drop: 6.3,
+  open: 7.25,
 }
+/** 再抽一次：豆子已經在滾筒裡，直接上色；掉卡和翻開跟第一次一樣快 */
+const AGAIN = {
+  pour: -9,
+  gate: -9,
+  feed: -9,
+  roast: 0.05,
+  bangs: [0.8, 1.02],
+  door: 1.15,
+  peek: 1.6,
+  drop: 2.1,
+  open: 3.05,
+}
+const FLIP = 0.95 // 翻開到看得清楚
 const DONE = { light: 0.6, medium: 0.8, dark: 1 }
 const COUNT = 46 // 一鍋幾顆
 const HEAP = 190 // 冷卻盤裡堆幾顆
 const FALL = 1100
 const POP = 0.42 // 一顆爆開多久
 const REST = 14 // 卡片上緣和出口之間留的縫
+const LIFT = 22 // 卡片翻開前從豆堆裡浮起來多少
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const ease = (k) => (k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2)
@@ -71,13 +85,19 @@ export class Roast {
   layout(ratio) {
     const { room, rig, live, front, ticket } = this.els
     const [w, h] = [innerWidth, innerHeight]
-    const zoom = h <= 520 ? 0.62 : 1
     const tall = ticket.offsetHeight || 460
+    // 卡片、關閉鈕、下面的按鈕互相不碰；放不下就整張縮小
+    const low = h <= 520
+    const top = w / 2 - ticket.offsetWidth / 2 < 72 ? 68 : 22
+    const space = h - top - (low ? 14 : 84)
+    const zoom = Math.min(low ? 0.66 : 1, space / (tall * 1.1))
     const unit = Math.min((h * 0.665) / 600, (w * 0.975) / 440)
-    const close = (tall * zoom + REST) / (TRAY.foot - MOUTH.y)
+    const foot = TRAY.foot - LIFT
+    const close = (tall * zoom + REST) / (foot - MOUTH.y)
     Object.assign(this, { w, h, zoom, tall, unit, close, ratio })
     this.far = { s: unit, y: h * 0.457 - 352 * unit }
-    this.near = { s: close, y: h * 0.46 + (tall * zoom) / 2 - TRAY.foot * close }
+    this.near = { s: close, y: top + (space - tall * zoom * 1.1) * 0.45 + tall * zoom - foot * close }
+    this.look = Math.max(unit, Math.min(h * 0.58, w * 0.88) / 262) // 靠近觀豆窗
 
     // 再抽一次：視窗沒變，圖就不用重畫
     const same = `${w}x${h}x${ratio}`
@@ -92,7 +112,8 @@ export class Roast {
     this.sprites = new Map()
 
     // 房間：放大得比機器少，看起來在後面
-    const views = [this.far, this.near].map((cam) => this.behind(cam))
+    const peak = { s: this.look, y: h * 0.47 - DRUM.y * this.look }
+    const views = [this.behind(this.far, 0), this.behind(this.near, 0), this.behind(peak, 1)]
     const box = {
       left: -w / 2 / unit - 12,
       right: w / 2 / unit + 12,
@@ -123,23 +144,28 @@ export class Roast {
     c.translate(-left, -top)
     paint(c)
   }
-  /** 房間的鏡頭：地板跟著機器，其他東西動得少 */
-  behind({ s, y }) {
+  /** 房間的鏡頭：其他東西動得少。平常對準地板，靠近觀豆窗時對準牆上的光 */
+  behind({ s, y }, peak) {
     const own = this.unit * (s / this.unit) ** 0.45
-    return { s: own, y: y + 600 * s - 600 * own }
+    const at = lerp(600, 292, peak)
+    return { s: own, y: y + at * s - at * own }
   }
 
-  start(roast) {
+  start(roast, again = false) {
+    const T = (this.T = again ? AGAIN : FULL)
+    this.again = again
     this.stop()
     this.done = DONE[roast]
     this.glossy = roast === 'dark'
     this.t = 0
     this.cues = [
-      [T.feed, () => (this.toFeed = COUNT)],
-      [T.door, () => this.puff(0, MOUTH.y + 26, 1.1, 4)],
+      [T.feed, () => (this.toFeed = again ? 0 : COUNT)],
+      ...T.bangs.map((at, i) => [at, () => this.bang(1 - i * 0.2)]),
+      [T.door, () => this.puff(0, MOUTH.y + 20, 1, 3, 1.1)],
       [T.peek, () => this.phase('peek')],
       [T.drop, () => this.phase('drop')],
       [T.open, () => this.phase('open')],
+      [T.open + FLIP, () => this.onPhase('ready')],
     ]
     this.state = 'roast'
     this.drum = [] // 滾筒裡的
@@ -151,16 +177,21 @@ export class Roast {
     this.let = 0
     this.turn = 0
     this.shake = 0
-    this.card = { y: 0, v: 0, a: 0, hits: 0 }
+    this.flash = 0
+    this.card = { y: 0, v: 0, a: 0, hits: 0, lift: 0 }
     this.opened = 0
     this.stamped = 0
     this.heap = this.pile()
-    this.heaps.forEach(([canvas, c]) => {
-      c.save()
-      c.setTransform(1, 0, 0, 1, 0, 0)
-      c.clearRect(0, 0, canvas.width, canvas.height)
-      c.restore()
-    })
+    if (again) {
+      while (this.drum.length < COUNT) this.feed()
+      for (const b of this.drum) {
+        const at = [rand(-70, 70), rand(0, 85)]
+        Object.assign(b, { x: DRUM.x + at[0], y: DRUM.y + at[1], in: true })
+        b.px = b.x
+        b.py = b.y
+      }
+      for (let i = 0; i < 90; i++) this.tumble(1 / 120, 1.65)
+    } else this.sweep()
     this.hopper = Array.from({ length: 27 }, (_, i) => {
       const a = i * 2.4
       const r = Math.sqrt(i / 27)
@@ -175,6 +206,15 @@ export class Roast {
     this.last = performance.now()
     this.raf = requestAnimationFrame(this.frame)
   }
+  /** 清空冷卻盤 */
+  sweep() {
+    this.heaps.forEach(([canvas, c]) => {
+      c.save()
+      c.setTransform(1, 0, 0, 1, 0, 0)
+      c.clearRect(0, 0, canvas.width, canvas.height)
+      c.restore()
+    })
+  }
   stop() {
     cancelAnimationFrame(this.raf)
   }
@@ -187,13 +227,15 @@ export class Roast {
   skip() {
     if (this.state === 'open') return
     this.cues = []
-    this.t = Math.max(this.t, T.open)
+    this.t = Math.max(this.t, this.T.open)
+    if (this.again && !this.stamped) this.sweep()
     this.drum = []
     this.hopper = []
     this.toFeed = 0
     this.stamp(HEAP)
-    this.card = { y: 1, v: 0, a: 0, hits: 3 }
+    this.card = { y: 1, v: 0, a: 0, hits: 3, lift: 1 }
     this.phase('open')
+    this.onPhase('ready')
   }
   /** 不要動畫的人：只畫一張結果 */
   still(roast) {
@@ -214,15 +256,20 @@ export class Roast {
     while (this.cues.length && this.t >= this.cues[0][0]) this.cues.shift()[1]()
     this.move(dt)
     this.draw()
-    this.raf = requestAnimationFrame(this.frame)
+    // 安靜下來以後就不再畫，省電
+    if (this.opened < 4) this.raf = requestAnimationFrame(this.frame)
   }
 
   /** 溫度針和豆色：在每一種烘焙度的門口都猶豫一下，再決定要不要往上 */
   heat() {
-    const { t, done } = this
+    const { t, done, T } = this
+    if (this.again) {
+      const p = lerp(0.08, done, span(t, T.roast, T.bangs[1]))
+      return [p, p]
+    }
     let p = 0.6 * clamp((t - T.roast) / 2.15) ** 1.15
     if (done > 0.6) p += 0.2 * span(t, 3.85, 4.4)
-    if (done > 0.8) p += 0.2 * span(t, 4.5, 5)
+    if (done > 0.8) p += 0.2 * span(t, 4.5, 5.05)
     const wait = Math.max(0, 1 - Math.abs(t - (3.95 + (done - 0.6) * 3.2)) / 0.45)
     return [p, p + wait * 0.045 * Math.sin(t * 17)]
   }
@@ -230,22 +277,23 @@ export class Roast {
   /* ─── 會動的東西 ─── */
 
   move(dt) {
-    const { t } = this
-    const speed = 1.65 * span(t, 0.45, 1.5) * (1 - 0.7 * span(t, T.door - 0.1, T.door + 0.5))
+    const { t, T } = this
+    const speed =
+      1.65 * span(t, T.feed - 0.5, T.feed + 0.55) * (1 - 0.7 * span(t, T.door - 0.1, T.door + 0.5))
     this.turn += speed * dt
     this.wheel = (this.wheel ?? 0) + speed * 2.4 * dt
     this.shake *= Math.exp(-dt * 9)
+    this.flash *= Math.exp(-dt * 6)
+    if (this.again && !this.stamped && t > 0.3) this.sweep()
 
     const goal = t - T.feed
     while (this.toFeed && this.fed < (goal / 0.95) * COUNT) this.feed()
     const steps = Math.max(1, Math.round(dt * 120))
     for (let i = 0; i < steps; i++) this.tumble(dt / steps, speed)
 
-    // 一爆
-    if (t > T.crack && t < T.door - 0.05 && Math.random() < dt * 8) this.crack()
     // 下豆
     if (t > T.door + 0.06 && this.drum.length) {
-      this.let += dt * 56
+      this.let += dt * (this.again ? 72 : 56)
       while (this.let > 1) {
         this.let--
         const low = this.drum.reduce(
@@ -264,12 +312,12 @@ export class Roast {
       p.x += p.vx * dt
       p.y += p.vy * dt
       p.vx *= Math.exp(-dt * 1.6)
-      p.vy = lerp(p.vy, -26, dt * 1.6)
+      p.vy = lerp(p.vy, -16, dt * 1.6)
     }
     this.puffs = this.puffs.filter((p) => p.age < p.life)
-    if (t > T.door && Math.random() < dt * (this.state === 'open' ? 1.5 : 4))
-      this.puff(rand(-150, 150), TRAY.y - 24, 0.7, 1, 2.2)
-    if (this.sparks.length < 9 && Math.random() < dt * 9)
+    if (t > T.door + 0.8 && this.state !== 'open' && Math.random() < dt * 4)
+      this.puff(rand(-130, 130), TRAY.y - 26, 0.8, 1, 1.1)
+    if (this.sparks.length < 9 && t < T.door && Math.random() < dt * 9)
       this.sparks.push({ x: rand(-125, 125), y: 575, v: rand(50, 110), age: 0, a: rand(0, 6) })
     for (const s of this.sparks) {
       s.age += dt
@@ -369,27 +417,29 @@ export class Roast {
     }
   }
 
-  crack() {
-    const calm = this.drum.filter((b) => b.in && !b.pop && b.y > DRUM.y - 10)
-    if (!calm.length) return
-    const b = calm[Math.floor(Math.random() * calm.length)]
-    b.pop = POP
-    b.px = b.x - rand(-1.3, 1.3)
-    b.py = b.y + rand(2.8, 4.2)
-    b.w = rand(-16, 16)
-    this.shake = Math.max(this.shake, 1.6)
-    if (Math.random() < 0.6)
-      this.puffs.push({
-        x: b.x,
-        y: b.y - 8,
-        vx: rand(-20, 20),
-        vy: -50,
-        age: 0,
-        life: 0.8,
-        size: 0.55,
-        glass: true,
-        a: rand(-0.4, 0.4),
-      })
+  bang(force) {
+    const calm = this.drum.filter((b) => b.in && !b.pop && b.y > DRUM.y - 20)
+    for (let i = 0; i < 5 && calm.length; i++) {
+      const [b] = calm.splice(Math.floor(Math.random() * calm.length), 1)
+      b.pop = POP * rand(0.8, 1.15)
+      b.px = b.x - rand(-1.6, 1.6)
+      b.py = b.y + rand(3.4, 5)
+      b.w = rand(-16, 16)
+      if (i < 2)
+        this.puffs.push({
+          x: b.x,
+          y: b.y - 8,
+          vx: rand(-14, 14),
+          vy: -30,
+          age: 0,
+          life: 0.9,
+          size: 0.6,
+          glass: true,
+          a: rand(0, 6),
+        })
+    }
+    this.shake = 7 * force
+    this.flash = force
   }
 
   pourOut(n) {
@@ -415,7 +465,6 @@ export class Roast {
   fly(dt) {
     let landed = 0
     for (const b of this.flying) {
-      if (b.still) continue
       if (b.flower) {
         b.age += dt
         b.vx *= Math.exp(-dt * 1.9)
@@ -430,12 +479,11 @@ export class Roast {
       if (b.vy < 0 || b.y < b.land) continue
       b.y = b.land
       if (b.floor) {
-        // 落在地上，彈一下就留在那裡
-        if (b.vy > 170 && !b.flower) {
+        if (b.vy > 170) {
           b.vy *= -0.32
           b.vx *= 0.5
           b.w *= 0.5
-        } else b.still = true
+        } else b.gone = true
       } else if (!b.hop && Math.random() < 0.3) {
         b.hop = true
         b.vy = -rand(90, 190)
@@ -447,12 +495,12 @@ export class Roast {
     }
     this.flying = this.flying.filter((b) => !b.gone)
     if (landed && this.state !== 'open') this.stamp(this.stamped + landed * 3)
-    if (this.t > T.drop && this.stamped < HEAP) this.stamp(this.stamped + 6)
+    if (this.t > this.T.drop && this.stamped < HEAP) this.stamp(this.stamped + 6)
   }
 
   /** 卡片：探頭、卡住抖兩下、掉下去彈幾下。y：0 藏在裡面，1 站在豆子上 */
   dropCard(dt) {
-    const { card, t } = this
+    const { card, t, T } = this
     if (this.state === 'peek') {
       const k = clamp((t - T.peek) / 0.34)
       const jam = t > T.peek + 0.3 ? 1 : 0
@@ -469,19 +517,21 @@ export class Roast {
         if (!card.hits) this.land()
         card.hits++
       }
-    } else if (card.hits >= 3) card.a = 0
+    } else if (card.hits >= 3) {
+      card.a = 0
+      card.lift = span(t, T.open - 0.24, T.open)
+    }
   }
   land() {
     this.shake = 11
     this.stamp(HEAP)
     for (const side of [-1, 1]) {
-      this.puff(side * 105, TRAY.y - 6, 1.15, 2, 1.1, side * 130)
+      this.puff(side * 112, TRAY.y - 14, 1, 2, 0.9, side * 90)
       for (let i = 0; i < 9; i++)
         this.toss({
           x: side * rand(60, 130),
           vx: side * rand(20, 190),
           vy: -rand(190, 430),
-          front: i % 2 === 0,
         })
     }
   }
@@ -500,49 +550,41 @@ export class Roast {
       ...more,
     })
   }
-  /** 翻開：豆子從盤裡噴出來，夾著幾朵咖啡花 */
+  /** 翻開：盤裡的豆子彈起來，夾著幾朵咖啡花；一秒內全部退場，留下安靜的卡片 */
   burst() {
-    this.flying = this.flying.filter((b) => b.still)
-    const half = Math.min(this.w / 2 / this.close, 420)
-    const room = 76 - this.flying.length
-    for (let i = 0; i < Math.min(34, room); i++) {
+    const half = Math.min(this.w / 2 / this.close, 330)
+    for (let i = 0; i < 18; i++) {
       const side = i % 2 ? 1 : -1
-      this.toss({
-        x: side * rand(20, 120),
-        vx: side * rand(0.12, 0.85) * half,
-        vy: -rand(420, 860),
-        front: i % 3 === 0,
-      })
+      this.toss({ x: side * rand(60, 130), vx: side * rand(0.35, 1.1) * half, vy: -rand(300, 620) })
     }
-    for (let i = 0; i < 13; i++) {
+    for (let i = 0; i < 8; i++) {
       const side = i % 2 ? 1 : -1
       this.toss({
-        x: side * rand(10, 80),
+        x: side * rand(50, 90),
         y: TRAY.y - rand(60, 200),
-        vx: side * rand(i % 3 ? 0.5 : 1.5, 2.1) * half,
-        vy: -rand(180, 620),
+        vx: side * rand(1, 2.4) * half,
+        vy: -rand(120, 380),
         w: rand(-1.6, 1.6),
-        size: rand(0.8, 1.25),
+        size: rand(0.7, 1),
         flower: true,
         floor: true,
         age: 0,
-        land: rand(700, 750),
-        front: i % 3 === 0,
+        land: 760,
       })
     }
-    for (const side of [-1, 1]) this.puff(side * 100, TRAY.y - 20, 1.3, 3, 1.9, side * 90)
+    for (const side of [-1, 1]) this.puff(side * 112, TRAY.y - 24, 1.2, 2, 0.95, side * 60)
   }
   puff(x, y, size, n, life = 1.3, push = 0) {
-    for (let i = 0; i < n && this.puffs.length < 16; i++)
+    for (let i = 0; i < n && this.puffs.length < 14; i++)
       this.puffs.push({
-        x: x + rand(-1, 1) * 28 * (n > 1),
-        y: y + rand(-8, 8),
-        vx: push * rand(0.6, 1.4) + rand(-24, 24),
-        vy: rand(-80, -30),
-        age: -i * 0.05,
-        life: life * rand(0.8, 1.2),
-        size: size * rand(0.75, 1.15),
-        a: rand(-0.35, 0.35),
+        x: x + (i - (n - 1) / 2) * 34 + rand(-9, 9),
+        y: y + rand(-6, 6),
+        vx: push * rand(0.6, 1.4) + rand(-10, 10),
+        vy: rand(-46, -22),
+        age: -i * 0.07,
+        life: life * rand(0.85, 1.1),
+        size: size * rand(0.8, 1.15),
+        a: rand(0, 6),
       })
   }
 
@@ -614,50 +656,66 @@ export class Roast {
     this.put(c, image, b.x, b.y, b.a, size * (b.size ?? 1))
   }
   flyer(c, b) {
+    c.globalAlpha = 1 - clamp((this.opened - 0.5) / 0.4)
     if (b.flower) this.put(c, this.sprite('flower', 36, 36, drawBlossom), b.x, b.y, b.a, b.size)
     else this.bean(c, b, this.done + b.tone)
+    c.globalAlpha = 1
   }
   drawPuffs(c, glass) {
+    c.fillStyle = '#f3e7cd'
     for (const p of this.puffs) {
       if (!!p.glass !== glass || p.age < 0) continue
       const k = p.age / p.life
-      c.globalAlpha = Math.min(1, (1 - k) * 2.2) * 0.92
-      this.put(
-        c,
-        this.sprite('puff', 64, 52, drawPuff),
-        p.x,
-        p.y,
-        p.a + k * 0.5,
-        p.size * (0.35 + 0.75 * (1 - (1 - k) ** 3)),
-      )
+      c.globalAlpha = 0.62 * Math.min(1, k * 5) * (1 - k)
+      const tall = (30 + 74 * k) * p.size
+      const sway = (5 + 15 * k) * p.size
+      for (const [dx, up, w] of [
+        [0, 1, 3],
+        [7, 0.72, 1.9],
+        [-6, 0.5, 1.4],
+      ]) {
+        // 一縷煙：兩頭尖、中間寬，越往上越彎
+        const edge = (u, side) => {
+          const x = p.x + dx * p.size * (1 + k) + Math.sin(u * 5.4 + p.a + dx - p.age * 3) * sway * u
+          c.lineTo(
+            x + side * w * p.size * Math.sin(Math.PI * Math.min(1, u * 0.96 + 0.04)),
+            p.y - tall * up * u,
+          )
+        }
+        c.beginPath()
+        for (let i = 0; i <= 14; i++) edge(i / 14, 1)
+        for (let i = 14; i >= 0; i--) edge(i / 14, -1)
+        c.fill()
+      }
     }
     c.globalAlpha = 1
   }
 
   camera() {
-    const { far, near, t } = this
-    // 慢慢靠近觀豆窗；手機已經佔滿寬度，只能靠近一點
-    const lean = 1 + (clamp((this.w * 0.985) / (440 * far.s), 1.03, 1.14) - 1) * span(t, 0.9, 3.6)
-    const pin = far.y + 285 * far.s
-    const mid = { s: far.s * lean, y: pin - 285 * far.s * lean }
-    const k = span(t, 5.15, 6.68)
-    const s = mid.s * (near.s / mid.s) ** k
-    const at = lerp(mid.y + MOUTH.y * mid.s, near.y + MOUTH.y * near.s, k)
+    const { far, near, t, T, again } = this
+    // 慢慢推近觀豆窗，爆完拉回來，再跟著豆子往下
+    this.peak = again ? 0.35 * (1 - span(t, 0.95, 1.4)) : span(t, 1.2, 3.7) - span(t, 4.15, 5.15)
+    const s0 = far.s * (this.look / far.s) ** this.peak
+    const y0 = lerp(far.y + DRUM.y * far.s, this.h * 0.47, this.peak) - DRUM.y * s0
+    const k = again ? 1 - span(t, 0, 0.6) + span(t, 1.3, 2.5) : span(t, 5.25, 6.68)
+    const s = s0 * (near.s / s0) ** k
+    const at = lerp(y0 + MOUTH.y * s0, near.y + MOUTH.y * near.s, k)
+    if (this.state === 'open') this.peak = 0
     return { s, y: at - MOUTH.y * s + Math.sin(t * 74) * this.shake }
   }
 
   draw() {
-    const { back: c, over: f, els, t, w, h, ratio } = this
+    const { back: c, over: f, els, t, T, w, h, ratio } = this
     const cam = this.camera()
     const place = (el, { s, y }, top) => {
       const k = s / this.unit
       el.style.transform = `translate(0, ${y + top * s}px) scale(${k})`
     }
-    place(els.room, this.behind(cam), this.roomTop)
+    place(els.room, this.behind(cam, this.peak), this.roomTop)
     place(els.rig, cam, this.rigTop)
     els.chute.style.transform = `translate(-50%, ${cam.y + MOUTH.y * cam.s}px) scale(${(cam.s / this.close) * this.zoom})`
     const { tall } = this
-    els.ticket.style.transform = `translateY(${lerp(-tall - 12, REST / this.zoom, this.card.y)}px) rotate(${this.card.a}deg)`
+    els.ticket.style.transform = `translateY(${lerp(-tall - 12, (REST + LIFT * (1 - this.card.lift) * this.close) / this.zoom, this.card.y)}px) rotate(${this.card.a}deg)`
 
     for (const layer of [c, f]) {
       layer.setTransform(1, 0, 0, 1, 0, 0)
@@ -671,19 +729,24 @@ export class Roast {
     this.drawDrum(c, tone)
     drawWheel(c, this.wheel)
     drawNeedle(c, needle)
-    drawGate(c, span(t, T.gate, T.gate + 0.16) - span(t, 2.3, 2.6))
+    drawGate(c, span(t, T.gate, T.gate + 0.16) - span(t, T.feed + 1.35, T.feed + 1.65))
     drawDoor(c, t < T.door ? 0 : 1 - Math.exp(-(t - T.door) * 11) * Math.cos((t - T.door) * 17))
     if (this.state === 'open') this.drawHalo(c)
+    // 卡片浮起來以後，什麼都不能擋在它前面
+    const top = this.state === 'open' ? c : f
+    if (this.again && !this.stamped) c.globalAlpha = f.globalAlpha = 1 - clamp(t / 0.3)
     c.drawImage(this.heaps[0][0], -220, 600, 440, 130)
-    f.drawImage(this.heaps[1][0], -220, 600, 440, 130)
-    for (const b of this.flying) this.flyer(b.front ? f : c, b)
+    top.drawImage(this.heaps[1][0], -220, 600, 440, 130)
+    c.globalAlpha = f.globalAlpha = 1
+    if (this.opened < 0.9) for (const b of this.flying) this.flyer(b.front ? top : c, b)
     this.drawPuffs(c, false)
   }
 
   drawFire(c) {
-    const { t } = this
-    const flare = this.state === 'open' ? Math.exp(-this.opened * 1.1) * 0.75 : 0
-    const power = 0.5 + 0.5 * span(t, 0.6, 2.2) - 0.25 * span(t, 5, 5.8) + flare
+    const { t, T } = this
+    // 下豆前把火轉小，剩餘燼
+    const low = span(t, T.door - 0.25, T.door + 0.4)
+    const power = lerp(0.5 + 0.5 * span(t, T.feed - 0.35, T.feed + 1.25), 0.1, low)
     c.save()
     archPath(c)
     c.clip()
@@ -699,6 +762,15 @@ export class Roast {
       c.ellipse(0, 590, r * beat * (0.7 + 0.3 * power), r * 0.68 * beat * power, 0, 0, TAU)
       c.fillStyle = color
       c.fill()
+    }
+    for (let i = 0; i < 15; i++) {
+      c.beginPath()
+      c.ellipse(-133 + i * 19, 575 - (i % 3) * 3, 13, 9, i, 0, TAU)
+      c.fillStyle = mix('#7d2412', '#e2641f', 0.5 + 0.5 * Math.sin(t * 2.6 + i * 2.2))
+      c.fill()
+      c.strokeStyle = MO
+      c.lineWidth = 2.4
+      c.stroke()
     }
     for (let i = 0; i < 9; i++) {
       const x = -128 + i * 32
@@ -728,7 +800,7 @@ export class Roast {
   }
 
   drawHopper(c) {
-    const { t } = this
+    const { t, T } = this
     const sink = clamp((t - T.feed) / 1.05)
     if (sink >= 1) return
     c.save()
@@ -752,7 +824,7 @@ export class Roast {
 
   drawDrum(c, tone) {
     const { x, y, r } = DRUM
-    const { t } = this
+    const { t, T } = this
     // 玻璃頸裡的豆子
     c.save()
     c.beginPath()
@@ -767,7 +839,9 @@ export class Roast {
     c.clip()
     c.fillStyle = '#54200f'
     c.fillRect(x - r, y - r, r * 2, r * 2)
-    const glow = span(t, 0.5, 2.6) * (1 + 0.04 * Math.sin(t * 8)) + (this.state === 'open' ? 0.12 : 0)
+    const glow =
+      span(t, T.feed - 0.45, T.feed + 1.65) * (1 + 0.04 * Math.sin(t * 8)) +
+      (this.state === 'open' ? 0.12 : 0)
     for (const [size, color] of [
       [150, '#7a3012'],
       [112, '#a84c18'],
@@ -777,6 +851,12 @@ export class Roast {
       c.arc(x, y + 74, size * glow, 0, TAU)
       c.fillStyle = color
       c.fill()
+    }
+    if (this.flash > 0.02) {
+      c.globalAlpha = Math.min(1, this.flash * 1.4)
+      c.fillStyle = '#ffd772'
+      c.fillRect(x - r, y - r, r * 2, r * 2)
+      c.globalAlpha = 1
     }
     // 筒底的孔和四片葉片，跟著轉
     c.translate(x, y)
@@ -815,20 +895,22 @@ export class Roast {
     // 爆開的豆子畫在最前面，背後一顆星芒
     for (const b of this.drum) {
       if (!b.pop) continue
-      const k = 1 - b.pop / POP
+      const k = clamp(1 - b.pop / POP)
       const pop = Math.sin(k ** 0.6 * Math.PI)
-      c.beginPath()
-      for (let i = 0; i < 18; i++) {
-        const a = (i / 18) * TAU + b.px * 0.01
-        const far = i % 2 ? 13 : 24 + (i % 4) * 4
-        c.lineTo(b.x + Math.cos(a) * far * pop * 1.15, b.y + Math.sin(a) * far * pop * 1.15)
+      if (pop > 0.3) {
+        c.beginPath()
+        for (let i = 0; i < 18; i++) {
+          const a = (i / 18) * TAU + b.px * 0.01
+          const far = i % 2 ? 13 : 24 + (i % 4) * 4
+          c.lineTo(b.x + Math.cos(a) * far * pop * 1.15, b.y + Math.sin(a) * far * pop * 1.15)
+        }
+        c.closePath()
+        c.fillStyle = '#fff1c4'
+        c.fill()
+        c.strokeStyle = MO
+        c.lineWidth = 2.2 * pop
+        c.stroke()
       }
-      c.closePath()
-      c.fillStyle = '#ffe9b0'
-      c.fill()
-      c.strokeStyle = MO
-      c.lineWidth = 2.2
-      c.stroke()
       this.bean(c, b, tone + b.tone, 1 + pop * 0.3)
     }
     this.drawPuffs(c, true)
@@ -863,7 +945,7 @@ export class Roast {
   drawHalo(c) {
     const { opened } = this
     const k = 1 - (1 - clamp(opened / 0.8)) ** 3
-    const y = TRAY.foot - (this.tall * this.zoom) / this.close / 2
+    const y = TRAY.foot - LIFT - (this.tall * this.zoom) / this.close / 2
     c.save()
     c.beginPath()
     c.rect(-500, -400, 1000, 400 + TRAY.y)
@@ -872,9 +954,9 @@ export class Roast {
     c.save()
     c.scale(k, k)
     for (const [r, color] of [
-      [204, '#8a4a1c'],
-      [190, '#c67c2a'],
-      [174, '#e8ab3f'],
+      [166, '#8a4a1c'],
+      [155, '#c67c2a'],
+      [142, '#e8ab3f'],
     ]) {
       c.fillStyle = color
       c.beginPath()
@@ -886,31 +968,34 @@ export class Roast {
     c.beginPath()
     for (let i = 0; i < 90; i++) {
       const a = (i / 90) * TAU
-      const far = [118, 146, 134][i % 3]
-      c.moveTo(Math.cos(a - 0.011) * 175, Math.sin(a - 0.011) * 175)
+      const far = [92, 118, 106][i % 3]
+      c.moveTo(Math.cos(a - 0.011) * 143, Math.sin(a - 0.011) * 143)
       c.lineTo(Math.cos(a) * far, Math.sin(a) * far)
-      c.lineTo(Math.cos(a + 0.011) * 175, Math.sin(a + 0.011) * 175)
+      c.lineTo(Math.cos(a + 0.011) * 143, Math.sin(a + 0.011) * 143)
     }
     c.fill()
     c.restore()
     const leaf = this.sprite('leaf', 44, 140, drawLeaf)
-    const [rx, ry] = [(this.els.chute.offsetWidth * this.zoom) / this.close / 2, (TRAY.foot - y) * 0.98]
-    for (let i = 0; i < 46; i++) {
+    const [rx, ry] = [
+      (this.els.chute.offsetWidth * this.zoom) / this.close / 2,
+      (TRAY.foot - LIFT - y) * 0.98,
+    ]
+    for (let i = 0; i < 28; i++) {
       // 從下面兩側往上長，最後在頂上會合
       const side = i % 2 ? 1 : -1
-      const up = (i >> 1) / 22
+      const up = (i >> 1) / 13
       const [m, n] = [(i * 0.618034) % 1, (i * 0.7548777) % 1] // 固定的參差
       const a = Math.PI / 2 - side * (0.6 + up * 2.5)
       const grow = clamp((opened - 0.12 - up * 0.6) / 0.5)
       if (!grow) continue
       const size = 1 + 2.4 * (grow - 1) ** 3 + 1.4 * (grow - 1) ** 2
-      const sway = Math.sin(opened * 1.3 + i) * 0.04
+      const sway = Math.sin(opened * 1.3 + i) * 0.05 * (1 - clamp(opened / 3.6)) ** 2
       const [cos, sin] = [Math.cos(a), Math.sin(a)]
       const edge = 0.92 / Math.max(Math.abs(cos) / rx, Math.abs(sin) / ry)
       const lean = side * (0.95 - n * 1.3)
-      this.put(c, leaf, cos * edge, sin * edge, a + Math.PI / 2 - lean + sway, size * (0.66 + m * 0.42))
-      const far = edge + 12 + n * 22
-      if (i % 7 < 2)
+      this.put(c, leaf, cos * edge, sin * edge, a + Math.PI / 2 - lean + sway, size * (0.54 + m * 0.32))
+      const far = edge + 10 + n * 12
+      if (i % 9 === 2)
         this.put(
           c,
           this.sprite('cherry', 44, 40, drawCherries),
@@ -919,7 +1004,7 @@ export class Roast {
           n * 3 + sway * 4,
           size * (0.62 + m * 0.2),
         )
-      else if (i % 7 === 4)
+      else if (i % 9 === 7)
         this.put(
           c,
           this.sprite('flower', 36, 36, drawBlossom),

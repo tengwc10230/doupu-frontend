@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
-import { pickNext, reel } from '@/lib/beans'
+import { pickNext } from '@/lib/beans'
 import { layoutTitle, titleRegion } from '@/press/title'
 import { blend, distance } from '@/press/morph'
 import { json } from './helpers'
@@ -38,18 +38,6 @@ describe('抽哪一支', () => {
   it('排不進畫面的長名字不抽；沒得抽就是 null', () => {
     expect(pickNext([bean(1, '一二三四五六七八九十甲')], null)).toBeNull()
     expect(pickNext([], null)).toBeNull()
-  })
-})
-
-describe('轉輪', () => {
-  it('最後停在抽到的那一格，相鄰兩格不重複', () => {
-    const cells = reel(['肯亞', '台灣', '巴西'], '台灣', 12)
-    expect(cells).toHaveLength(12)
-    expect(cells[1]).toBe('台灣') // 第 0 格在窗子上緣，露出一點
-    cells.forEach((c, i) => i && expect(c).not.toBe(cells[i - 1]))
-  })
-  it('只有一種可放時也不會壞', () => {
-    expect(reel(['淺焙'], '淺焙', 4)).toEqual(['淺焙', '淺焙', '淺焙', '淺焙'])
   })
 })
 
@@ -149,13 +137,17 @@ describe('首頁', () => {
     expect(button('看這支豆子', strip()).getAttribute('href')).toBe(`/beans/${bean.id}`)
   })
 
-  it('有動畫時卡片先蓋著，還不能買；按「跳過」馬上翻開', async () => {
+  it('翻開前沒有買的按鈕，卡片也點不到；按「跳過」馬上翻開、可以買', async () => {
     motion = true
     await visit('/')
     await press('抽一支豆子')
     expect(machine().querySelector('article').className).toContain('down')
-    expect(machine().textContent).not.toContain('去買這支')
+    expect(machine().textContent).not.toMatch(/去買這支|再抽一次/)
+    const asleep = () => machine().querySelector('article').parentElement.getAttribute('inert')
+    expect(asleep()).toBe('true')
     await press('跳過', machine())
+    expect(asleep()).toBe('false')
+    expect(machine().textContent).not.toContain('跳過')
     expect(machine().querySelector('article').className).not.toContain('down')
     expect(machine().textContent).toContain('去買這支')
   })

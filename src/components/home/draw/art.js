@@ -131,38 +131,6 @@ export function drawBean(c, color, back, shine) {
   stroke(c, MO, 2)
 }
 
-/** 一團煙：雲紋 */
-export function drawPuff(c) {
-  const lobes = [
-    [0, 4, 15],
-    [-14, 7, 10],
-    [13, 8, 11],
-    [-6, -8, 11],
-    [8, -5, 10],
-  ]
-  for (const [x, y, r] of lobes) {
-    disc(c, x, y, r + 1.8)
-    c.fillStyle = MO
-    c.fill()
-  }
-  for (const [x, y, r] of lobes) {
-    disc(c, x, y, r)
-    c.fillStyle = '#efe6d3'
-    c.fill()
-  }
-  c.lineCap = 'round'
-  c.beginPath()
-  c.arc(0, 4, 9, 0.4, 4.6)
-  c.arc(1.5, 3, 4.5, 4.6, 8.2)
-  stroke(c, '#8d8574', 1.7)
-  c.beginPath()
-  c.arc(-14, 8, 6, 1, 3.6)
-  stroke(c, '#8d8574', 1.5)
-  c.beginPath()
-  c.arc(13, 9, 7, -0.6, 1.8)
-  stroke(c, '#8d8574', 1.5)
-}
-
 /** 咖啡花 */
 export function drawBlossom(c) {
   for (let i = 0; i < 5; i++) {
